@@ -24,34 +24,27 @@
         z-index: 9999;
         display: none;
         pointer-events: auto;
-        animation: tooltipFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        opacity: 0;
+        transition: opacity 0.2s ease;
       }
 
-      @keyframes tooltipFadeIn {
-        from {
-          opacity: 0;
-          transform: scale(0.9) translateY(5px);
-        }
-        to {
-          opacity: 1;
-          transform: scale(1) translateY(0);
-        }
+      .modern-tooltip.tooltip-visible {
+        opacity: 1;
       }
 
       .tooltip-content {
         background: rgba(255, 255, 255, 0.98);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
-        border-radius: 16px;
-        padding: 16px 20px;
+        border-radius: 12px;
+        padding: 12px 16px;
         box-shadow: 
-          0 20px 40px rgba(0, 0, 0, 0.15),
-          0 0 0 1px rgba(0, 0, 0, 0.05),
-          0 0 60px rgba(102, 126, 234, 0.2);
+          0 10px 25px rgba(0, 0, 0, 0.15),
+          0 0 0 1px rgba(0, 0, 0, 0.05);
         color: #1e293b;
         font-size: 14px;
-        line-height: 1.6;
-        max-width: 320px;
+        line-height: 1.5;
+        max-width: 280px;
         position: relative;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       }
@@ -59,113 +52,49 @@
       .tooltip-content::before {
         content: '';
         position: absolute;
-        background: linear-gradient(135deg, rgba(102, 126, 234, 0.08), rgba(118, 75, 162, 0.08));
-        border-radius: 16px;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
+        border-radius: 12px;
         inset: 0;
         z-index: -1;
       }
 
       .tooltip-arrow {
         position: absolute;
-        width: 0;
-        height: 0;
+        width: 8px;
+        height: 8px;
         z-index: -1;
       }
 
-      .tooltip-arrow::before,
-      .tooltip-arrow::after {
+      .tooltip-arrow::before {
         content: '';
         position: absolute;
-        border-style: solid;
+        width: 8px;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.98);
+        transform: rotate(45deg);
+        box-shadow: -2px -2px 4px rgba(0, 0, 0, 0.05);
       }
 
-      /* Top placement */
+      /* Arrow positioning */
       .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow {
-        bottom: -8px;
-        left: 50%;
-        transform: translateX(-50%);
+        bottom: -4px;
       }
 
-      .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow::before {
-        border-width: 10px 10px 0 10px;
-        border-color: rgba(0, 0, 0, 0.08) transparent transparent transparent;
-        bottom: -2px;
-        left: -10px;
-      }
-
-      .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow::after {
-        border-width: 10px 10px 0 10px;
-        border-color: rgba(255, 255, 255, 0.98) transparent transparent transparent;
-        bottom: 0;
-        left: -10px;
-      }
-
-      /* Bottom placement */
       .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow {
-        top: -8px;
-        left: 50%;
-        transform: translateX(-50%);
+        top: -4px;
       }
 
-      .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow::before {
-        border-width: 0 10px 10px 10px;
-        border-color: transparent transparent rgba(0, 0, 0, 0.08) transparent;
-        top: -2px;
-        left: -10px;
-      }
-
-      .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow::after {
-        border-width: 0 10px 10px 10px;
-        border-color: transparent transparent rgba(255, 255, 255, 0.98) transparent;
-        top: 0;
-        left: -10px;
-      }
-
-      /* Left placement */
       .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow {
-        right: -8px;
-        top: 50%;
-        transform: translateY(-50%);
+        right: -4px;
       }
 
-      .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow::before {
-        border-width: 10px 0 10px 10px;
-        border-color: transparent transparent transparent rgba(0, 0, 0, 0.08);
-        right: -2px;
-        top: -10px;
-      }
-
-      .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow::after {
-        border-width: 10px 0 10px 10px;
-        border-color: transparent transparent transparent rgba(255, 255, 255, 0.98);
-        right: 0;
-        top: -10px;
-      }
-
-      /* Right placement */
       .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow {
-        left: -8px;
-        top: 50%;
-        transform: translateY(-50%);
-      }
-
-      .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow::before {
-        border-width: 10px 10px 10px 0;
-        border-color: transparent rgba(0, 0, 0, 0.08) transparent transparent;
-        left: -2px;
-        top: -10px;
-      }
-
-      .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow::after {
-        border-width: 10px 10px 10px 0;
-        border-color: transparent rgba(255, 255, 255, 0.98) transparent transparent;
-        left: 0;
-        top: -10px;
+        left: -4px;
       }
 
       .tooltip-content strong {
         color: #667eea;
-        font-weight: 700;
+        font-weight: 600;
       }
 
       .tooltip-content em {
@@ -186,14 +115,14 @@
 
       .tooltip-close {
         position: absolute;
-        top: 8px;
-        right: 8px;
-        background: rgba(30, 41, 59, 0.1);
+        top: 6px;
+        right: 6px;
+        background: rgba(30, 41, 59, 0.08);
         border: none;
         border-radius: 50%;
-        width: 24px;
-        height: 24px;
-        font-size: 18px;
+        width: 22px;
+        height: 22px;
+        font-size: 16px;
         color: #64748b;
         cursor: pointer;
         display: none;
@@ -205,9 +134,8 @@
       }
 
       .tooltip-close:hover {
-        background: rgba(30, 41, 59, 0.2);
+        background: rgba(30, 41, 59, 0.15);
         color: #1e293b;
-        transform: scale(1.1);
       }
 
       .tooltip-mobile-indicator {
@@ -226,11 +154,12 @@
           left: 50% !important;
           top: 50% !important;
           transform: translate(-50%, -50%) !important;
+          inset: auto !important;
         }
 
         .modern-tooltip[data-mobile="true"] .tooltip-content {
-          max-width: 90vw;
-          padding: 20px;
+          max-width: 85vw;
+          padding: 16px;
           font-size: 15px;
         }
 
@@ -244,10 +173,14 @@
       }
 
       .tooltip-video-container {
-        margin-top: 12px;
+        margin-top: 10px;
         border-radius: 8px;
         overflow: hidden;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .tooltip-content.has-video {
+        max-width: 360px;
       }
     `;
     document.head.appendChild(style);
@@ -502,7 +435,7 @@
 
     if (hasVideo && videoId) {
       content.appendChild(createYouTubeEmbed(videoId, isMobile));
-      content.style.maxWidth = isMobile ? '90vw' : '400px';
+      content.classList.add('has-video');
     }
 
     if (isMobile) {
@@ -512,7 +445,8 @@
       closeBtn.setAttribute('aria-label', 'Close tooltip');
       closeBtn.addEventListener('click', (e) => { 
         e.stopPropagation(); 
-        tooltip.style.display = 'none'; 
+        tooltip.classList.remove('tooltip-visible');
+        setTimeout(() => tooltip.style.display = 'none', 200);
       });
       content.appendChild(closeBtn);
     }
@@ -534,9 +468,30 @@
     const popperInstance = Popper.createPopper(target, tooltip, {
       placement: rule.placement,
       modifiers: [
-        { name: 'offset', options: { offset: [0, 12] } },
-        { name: 'preventOverflow', options: { padding: 8 } },
-        { name: 'arrow', options: { element: tooltip.querySelector('.tooltip-arrow') } }
+        { 
+          name: 'offset', 
+          options: { offset: [0, 8] } 
+        },
+        { 
+          name: 'preventOverflow', 
+          options: { 
+            padding: 8,
+            boundary: 'clippingParents'
+          } 
+        },
+        { 
+          name: 'flip',
+          options: {
+            fallbackPlacements: ['top', 'bottom', 'right', 'left'],
+          }
+        },
+        { 
+          name: 'arrow', 
+          options: { 
+            element: tooltip.querySelector('.tooltip-arrow'),
+            padding: 5
+          } 
+        }
       ],
     });
 
@@ -545,16 +500,26 @@
   }
 
   function setupDesktopTooltipInteractions(target, tooltip, popperInstance) {
-    let isHoveringTooltip = false, hideTimeout = null;
+    let isHoveringTooltip = false;
+    let hideTimeout = null;
+    
     const show = () => { 
-      clearTimeout(hideTimeout); 
-      tooltip.style.display = 'block'; 
-      popperInstance.update(); 
+      clearTimeout(hideTimeout);
+      tooltip.style.display = 'block';
+      popperInstance.update().then(() => {
+        requestAnimationFrame(() => {
+          tooltip.classList.add('tooltip-visible');
+        });
+      });
     };
+    
     const hide = () => { 
       hideTimeout = setTimeout(() => { 
-        if (!isHoveringTooltip) tooltip.style.display = 'none'; 
-      }, 150); 
+        if (!isHoveringTooltip) {
+          tooltip.classList.remove('tooltip-visible');
+          setTimeout(() => tooltip.style.display = 'none', 200);
+        }
+      }, 100); 
     };
 
     target.addEventListener('mouseenter', show);
@@ -585,10 +550,15 @@
       e.stopPropagation(); 
       
       if (isOpen) {
-        tooltip.style.display = 'none';
+        tooltip.classList.remove('tooltip-visible');
+        setTimeout(() => tooltip.style.display = 'none', 200);
       } else {
         tooltip.style.display = 'block';
-        popperInstance.update();
+        popperInstance.update().then(() => {
+          requestAnimationFrame(() => {
+            tooltip.classList.add('tooltip-visible');
+          });
+        });
       }
       isOpen = !isOpen;
     };
@@ -598,7 +568,8 @@
 
     document.addEventListener('click', (e) => { 
       if (isOpen && !tooltip.contains(e.target) && !target.contains(e.target)) { 
-        tooltip.style.display = 'none'; 
+        tooltip.classList.remove('tooltip-visible');
+        setTimeout(() => tooltip.style.display = 'none', 200);
         isOpen = false; 
       } 
     });
