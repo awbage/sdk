@@ -1,6 +1,6 @@
 (function () {
   const SUPABASE_URL = 'https://okvtotrptpeyayououex.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rdnRvdHJwdHBleWF5b3VvdWV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU3OTcwMzEsImV4cCI6MjA4MTM3MzAzMX0.xCXIlbxOIU2AGsJQF755hbWVOtQNdiDWhhKNwyJs4b4';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInRlZiI6Im9rdnRvdHJwdHBleWF5b3VvdWV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU3OTcwMzEsImV4cCI6MjA4MTM3MzAzMX0.xCXIlbxOIU2AGsJQF755hbWVOtQNdiDWhhKNwyJs4b4';
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', bootstrap);
@@ -75,7 +75,6 @@
         box-shadow: -2px -2px 4px rgba(0, 0, 0, 0.05);
       }
 
-      /* Arrow positioning */
       .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow {
         bottom: -4px;
       }
@@ -90,27 +89,6 @@
 
       .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow {
         left: -4px;
-      }
-
-      .tooltip-content strong {
-        color: #667eea;
-        font-weight: 600;
-      }
-
-      .tooltip-content em {
-        color: #64748b;
-        font-style: italic;
-      }
-
-      .tooltip-content a {
-        color: #667eea;
-        text-decoration: none;
-        border-bottom: 1px solid rgba(102, 126, 234, 0.3);
-        transition: border-color 0.2s;
-      }
-
-      .tooltip-content a:hover {
-        border-bottom-color: #667eea;
       }
 
       .tooltip-close {
@@ -147,7 +125,6 @@
         50% { box-shadow: 0 4px 16px rgba(59, 130, 246, 0.6); }
       }
 
-      /* Mobile styles */
       @media (max-width: 768px) {
         .modern-tooltip[data-mobile="true"] {
           position: fixed !important;
@@ -207,10 +184,7 @@
 
   async function init() {
     const projectId = getProjectIdFromScriptTag();
-    if (!projectId) {
-      console.warn('Tooltip SDK: project ID not found');
-      return;
-    }
+    if (!projectId) return;
 
     const rules = await fetchTooltipRules(projectId);
     if (!rules || rules.length === 0) return;
@@ -221,8 +195,9 @@
     const isMobile = isMobileDevice();
 
     targets.forEach(({ element, rule }) => {
-      if (isMobile) addMobileIndicator(element, rule);
-      createTooltip(element, rule, isMobile);
+      let indicator = null;
+      if (isMobile) indicator = addMobileIndicator(element, rule);
+      createTooltip(element, rule, isMobile, indicator);
     });
   }
 
@@ -246,10 +221,10 @@
     }
 
     Object.assign(indicator.style, {
-      position: 'absolute', width: '24px', height: '24px',
+      position: 'absolute', width: '28px', height: '28px',
       background: '#3b82f6', borderRadius: '50%', zIndex: '1000',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      color: '#fff', fontSize: '14px', fontWeight: 'bold',
+      color: '#fff', fontSize: '16px', fontWeight: 'bold',
       fontFamily: 'Arial, sans-serif', cursor: 'pointer',
       boxShadow: '0 2px 8px rgba(59, 130, 246, 0.4)',
       transition: 'transform 0.2s ease, box-shadow 0.2s ease',
@@ -257,14 +232,6 @@
     });
 
     indicator.textContent = '?';
-    indicator.addEventListener('mouseenter', () => {
-      indicator.style.transform = (positionStyles.transform ? positionStyles.transform + ' scale(1.1)' : 'scale(1.1)');
-      indicator.style.boxShadow = '0 4px 12px rgba(59, 130, 246, 0.6)';
-    });
-    indicator.addEventListener('mouseleave', () => {
-      indicator.style.transform = positionStyles.transform || 'none';
-      indicator.style.boxShadow = '0 2px 8px rgba(59, 130, 246, 0.4)';
-    });
 
     if (window.getComputedStyle(element).position === 'static') element.style.position = 'relative';
     element.appendChild(indicator);
@@ -295,7 +262,6 @@
       } catch {}
     }
 
-    console.error('Tooltip SDK: project ID not found');
     return null;
   }
 
@@ -325,7 +291,6 @@
         id: t.id, selector: t.selector, text: t.content, placement: t.placement || 'top',
       }));
     } catch (err) {
-      console.error('Tooltip SDK: failed to fetch config', err);
       return [];
     }
   }
@@ -333,7 +298,6 @@
   function findTargets(rules) {
     return rules.map(rule => {
       const element = smartFindElement(rule.selector);
-      if (!element) console.warn(`Tooltip SDK: element not found for selector "${rule.selector}"`);
       return element ? { element, rule } : null;
     }).filter(Boolean);
   }
@@ -344,35 +308,31 @@
     if (!/[.#\[\]\s>+~:]/.test(selector) && selector.includes(' ')) {
       const css = '.' + selector.trim().split(/\s+/).join('.');
       const el = document.querySelector(css);
-      if (el) { console.log(`Tooltip SDK: found via class list "${css}"`); return el; }
+      if (el) return el;
     }
 
-    try { const el = document.querySelector(selector); if (el) { console.log(`Tooltip SDK: found via CSS "${selector}"`); return el; } } catch {}
+    try { const el = document.querySelector(selector); if (el) return el; } catch {}
 
     const exactTextElements = Array.from(document.querySelectorAll('*')).filter(
       el => el.offsetParent !== null && el.textContent.trim() === selector.trim()
     );
     if (exactTextElements.length > 0) {
-      const smallestEl = exactTextElements.sort((a, b) => {
+      return exactTextElements.sort((a, b) => {
         const aSize = a.offsetWidth * a.offsetHeight;
         const bSize = b.offsetWidth * b.offsetHeight;
         return aSize - bSize;
       })[0];
-      console.log(`Tooltip SDK: found via exact text "${selector}" (smallest match)`);
-      return smallestEl;
     }
 
     const partialTextElements = Array.from(document.querySelectorAll('*')).filter(
       el => el.offsetParent !== null && el.textContent.includes(selector)
     );
     if (partialTextElements.length > 0) {
-      const smallestEl = partialTextElements.sort((a, b) => {
+      return partialTextElements.sort((a, b) => {
         const aSize = a.offsetWidth * a.offsetHeight;
         const bSize = b.offsetWidth * b.offsetHeight;
         return aSize - bSize;
       })[0];
-      console.log(`Tooltip SDK: found via partial text "${selector}" (smallest match)`);
-      return smallestEl;
     }
 
     return null;
@@ -461,42 +421,25 @@
     return tooltip;
   }
 
-  function createTooltip(target, rule, isMobile) {
+  function createTooltip(target, rule, isMobile, indicator) {
     const tooltip = buildTooltip(rule.text, isMobile);
     document.body.appendChild(tooltip);
 
     const popperInstance = Popper.createPopper(target, tooltip, {
       placement: rule.placement,
       modifiers: [
-        { 
-          name: 'offset', 
-          options: { offset: [0, 8] } 
-        },
-        { 
-          name: 'preventOverflow', 
-          options: { 
-            padding: 8,
-            boundary: 'clippingParents'
-          } 
-        },
-        { 
-          name: 'flip',
-          options: {
-            fallbackPlacements: ['top', 'bottom', 'right', 'left'],
-          }
-        },
-        { 
-          name: 'arrow', 
-          options: { 
-            element: tooltip.querySelector('.tooltip-arrow'),
-            padding: 5
-          } 
-        }
+        { name: 'offset', options: { offset: [0, 8] } },
+        { name: 'preventOverflow', options: { padding: 8, boundary: 'clippingParents' } },
+        { name: 'flip', options: { fallbackPlacements: ['top', 'bottom', 'right', 'left'] } },
+        { name: 'arrow', options: { element: tooltip.querySelector('.tooltip-arrow'), padding: 5 } }
       ],
     });
 
-    if (isMobile) setupMobileTooltipInteractions(target, tooltip, popperInstance);
-    else setupDesktopTooltipInteractions(target, tooltip, popperInstance);
+    if (isMobile) {
+      setupMobileTooltipInteractions(tooltip, popperInstance, indicator || target);
+    } else {
+      setupDesktopTooltipInteractions(target, tooltip, popperInstance);
+    }
   }
 
   function setupDesktopTooltipInteractions(target, tooltip, popperInstance) {
@@ -524,14 +467,8 @@
 
     target.addEventListener('mouseenter', show);
     target.addEventListener('mouseleave', hide);
-    tooltip.addEventListener('mouseenter', () => { 
-      isHoveringTooltip = true; 
-      clearTimeout(hideTimeout); 
-    });
-    tooltip.addEventListener('mouseleave', () => { 
-      isHoveringTooltip = false; 
-      hide(); 
-    });
+    tooltip.addEventListener('mouseenter', () => { isHoveringTooltip = true; clearTimeout(hideTimeout); });
+    tooltip.addEventListener('mouseleave', () => { isHoveringTooltip = false; hide(); });
 
     const observer = new MutationObserver(() => {
       if (!document.body.contains(target)) { 
@@ -543,12 +480,11 @@
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
-  function setupMobileTooltipInteractions(target, tooltip, popperInstance) {
+  function setupMobileTooltipInteractions(tooltip, popperInstance, triggerElement) {
     let isOpen = false;
     const toggle = (e) => { 
-      e.stopPropagation();  // Keep this to prevent bubbling to document
-      console.log('Toggle attempted', isOpen);  // Add this log for debugging
-
+      e.stopPropagation();
+      
       if (isOpen) {
         tooltip.classList.remove('tooltip-visible');
         setTimeout(() => tooltip.style.display = 'none', 200);
@@ -563,11 +499,11 @@
       isOpen = !isOpen;
     };
 
-    target.addEventListener('click', toggle);
-    target.addEventListener('touchstart', toggle);  // Changed to touchstart for quicker response
+    triggerElement.addEventListener('click', toggle);
+    triggerElement.addEventListener('touchstart', toggle);
 
     document.addEventListener('click', (e) => { 
-      if (isOpen && !tooltip.contains(e.target) && !target.contains(e.target)) { 
+      if (isOpen && !tooltip.contains(e.target) && !triggerElement.contains(e.target)) { 
         tooltip.classList.remove('tooltip-visible');
         setTimeout(() => tooltip.style.display = 'none', 200);
         isOpen = false; 
@@ -575,11 +511,11 @@
     });
 
     const observer = new MutationObserver(() => { 
-      if (!document.body.contains(target)) { 
+      if (!document.body.contains(triggerElement)) { 
         tooltip.remove(); 
         popperInstance.destroy(); 
         observer.disconnect(); 
-      }
+      } 
     });
     observer.observe(document.body, { childList: true, subtree: true });
   }
