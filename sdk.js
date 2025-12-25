@@ -447,14 +447,13 @@
     let isOpen = false;
     const toggle = (e) => { 
       e.stopPropagation();
+      e.preventDefault();  // Ключевое: полностью блокируем действие по умолчанию
       
       if (isOpen) {
         tooltip.classList.remove('tooltip-visible');
         setTimeout(() => tooltip.style.display = 'none', 200);
       } else {
         tooltip.style.display = 'block';
-        // НЕ вызываем popperInstance.update() на мобильных!
-        // Позиционирование полностью берёт на себя CSS с data-mobile="true"
         requestAnimationFrame(() => {
           tooltip.classList.add('tooltip-visible');
         });
@@ -462,8 +461,12 @@
       isOpen = !isOpen;
     };
 
-    triggerElement.addEventListener('click', toggle);
-    triggerElement.addEventListener('touchstart', toggle);
+    // Добавляем passive: false, чтобы preventDefault работал на touchstart
+    triggerElement.addEventListener('click', toggle, { passive: false });
+    triggerElement.addEventListener('touchstart', toggle, { passive: false });
+    triggerElement.addEventListener('touchend', (e) => {
+      e.preventDefault();  // Дополнительно блокируем на touchend
+    }, { passive: false });
 
     document.addEventListener('click', (e) => { 
       if (isOpen && !tooltip.contains(e.target) && !triggerElement.contains(e.target)) { 
