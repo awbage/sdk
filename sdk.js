@@ -38,9 +38,7 @@
         -webkit-backdrop-filter: blur(20px);
         border-radius: 12px;
         padding: 12px 16px;
-        box-shadow: 
-          0 10px 25px rgba(0, 0, 0, 0.15),
-          0 0 0 1px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
         color: #1e293b;
         font-size: 14px;
         line-height: 1.5;
@@ -75,21 +73,10 @@
         box-shadow: -2px -2px 4px rgba(0, 0, 0, 0.05);
       }
 
-      .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow {
-        bottom: -4px;
-      }
-
-      .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow {
-        top: -4px;
-      }
-
-      .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow {
-        right: -4px;
-      }
-
-      .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow {
-        left: -4px;
-      }
+      .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow { bottom: -4px; }
+      .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow { top: -4px; }
+      .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow { right: -4px; }
+      .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow { left: -4px; }
 
       .tooltip-close {
         position: absolute;
@@ -118,6 +105,7 @@
 
       .tooltip-mobile-indicator {
         animation: indicatorPulse 2s ease-in-out infinite;
+        pointer-events: auto;
       }
 
       @keyframes indicatorPulse {
@@ -131,7 +119,6 @@
           left: 50% !important;
           top: 50% !important;
           transform: translate(-50%, -50%) !important;
-          inset: auto !important;
           z-index: 2147483647 !important;
         }
 
@@ -141,13 +128,8 @@
           font-size: 15px;
         }
 
-        .modern-tooltip[data-mobile="true"] .tooltip-arrow {
-          display: none;
-        }
-
-        .modern-tooltip[data-mobile="true"] .tooltip-close {
-          display: flex;
-        }
+        .modern-tooltip[data-mobile="true"] .tooltip-arrow { display: none; }
+        .modern-tooltip[data-mobile="true"] .tooltip-close { display: flex; }
       }
 
       .tooltip-video-container {
@@ -157,19 +139,14 @@
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
       }
 
-      .tooltip-content.has-video {
-        max-width: 360px;
-      }
+      .tooltip-content.has-video { max-width: 360px; }
     `;
     document.head.appendChild(style);
   }
 
   function loadPopper() {
     return new Promise((resolve) => {
-      if (window.Popper) {
-        resolve();
-        return;
-      }
+      if (window.Popper) return resolve();
       const script = document.createElement('script');
       script.src = 'https://unpkg.com/@popperjs/core@2/dist/umd/popper.min.js';
       script.async = true;
@@ -179,8 +156,7 @@
   }
 
   function isMobileDevice() {
-    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
-           window.innerWidth <= 768;
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
   }
 
   async function init() {
@@ -222,11 +198,20 @@
     }
 
     Object.assign(indicator.style, {
-      position: 'absolute', width: '28px', height: '28px',
-      background: '#3b82f6', borderRadius: '50%', zIndex: '2147483647',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      color: '#fff', fontSize: '16px', fontWeight: 'bold',
-      fontFamily: 'Arial, sans-serif', cursor: 'pointer',
+      position: 'absolute',
+      width: '32px',
+      height: '32px',
+      background: '#3b82f6',
+      borderRadius: '50%',
+      zIndex: '2147483647',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: '#fff',
+      fontSize: '18px',
+      fontWeight: 'bold',
+      fontFamily: 'Arial, sans-serif',
+      cursor: 'pointer',
       boxShadow: '0 2px 8px rgba(59, 130, 246, 0.4)',
       transition: 'transform 0.2s ease, box-shadow 0.2s ease',
       ...positionStyles
@@ -270,9 +255,7 @@
     try {
       const response = await fetch(
         `${SUPABASE_URL}/rest/v1/projects?select=config&id=eq.${projectId}`,
-        {
-          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-        }
+        { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }
       );
 
       if (!response.ok) return [];
@@ -289,7 +272,10 @@
       if (!matchingPage) return [];
 
       return matchingPage.tooltips.map(t => ({
-        id: t.id, selector: t.selector, text: t.content, placement: t.placement || 'top',
+        id: t.id,
+        selector: t.selector,
+        text: t.content,
+        placement: t.placement || 'top',
       }));
     } catch (err) {
       return [];
@@ -318,22 +304,14 @@
       el => el.offsetParent !== null && el.textContent.trim() === selector.trim()
     );
     if (exactTextElements.length > 0) {
-      return exactTextElements.sort((a, b) => {
-        const aSize = a.offsetWidth * a.offsetHeight;
-        const bSize = b.offsetWidth * b.offsetHeight;
-        return aSize - bSize;
-      })[0];
+      return exactTextElements.sort((a, b) => a.offsetWidth * a.offsetHeight < b.offsetWidth * b.offsetHeight ? -1 : 1)[0];
     }
 
     const partialTextElements = Array.from(document.querySelectorAll('*')).filter(
       el => el.offsetParent !== null && el.textContent.includes(selector)
     );
     if (partialTextElements.length > 0) {
-      return partialTextElements.sort((a, b) => {
-        const aSize = a.offsetWidth * a.offsetHeight;
-        const bSize = b.offsetWidth * b.offsetHeight;
-        return aSize - bSize;
-      })[0];
+      return partialTextElements.sort((a, b) => a.offsetWidth * a.offsetHeight < b.offsetWidth * b.offsetHeight ? -1 : 1)[0];
     }
 
     return null;
@@ -366,7 +344,6 @@
   function createYouTubeEmbed(videoId, isMobile) {
     const container = document.createElement('div');
     container.className = 'tooltip-video-container';
-    
     const iframe = document.createElement('iframe');
     iframe.src = `https://www.youtube.com/embed/${videoId}`;
     iframe.style.width = '100%';
@@ -375,7 +352,6 @@
     iframe.style.display = 'block';
     iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture');
     iframe.setAttribute('allowfullscreen', 'true');
-    
     container.appendChild(iframe);
     return container;
   }
@@ -404,8 +380,8 @@
       closeBtn.className = 'tooltip-close';
       closeBtn.innerHTML = '×';
       closeBtn.setAttribute('aria-label', 'Close tooltip');
-      closeBtn.addEventListener('click', (e) => { 
-        e.stopPropagation(); 
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         tooltip.classList.remove('tooltip-visible');
         setTimeout(() => tooltip.style.display = 'none', 200);
       });
@@ -437,53 +413,75 @@
     });
 
     if (isMobile) {
-      setupMobileTooltipInteractions(tooltip, popperInstance, indicator || target);
+      setupMobileInteractions(tooltip, indicator || target);
     } else {
-      setupDesktopTooltipInteractions(target, tooltip, popperInstance);
+      setupDesktopInteractions(target, tooltip, popperInstance);
     }
   }
 
-  function setupMobileTooltipInteractions(tooltip, popperInstance, triggerElement) {
-    let isOpen = false;
-    const toggle = (e) => { 
-      e.stopPropagation();
-      e.preventDefault();  // Ключевое: полностью блокируем действие по умолчанию
-      
-      if (isOpen) {
-        tooltip.classList.remove('tooltip-visible');
-        setTimeout(() => tooltip.style.display = 'none', 200);
-      } else {
-        tooltip.style.display = 'block';
-        requestAnimationFrame(() => {
-          tooltip.classList.add('tooltip-visible');
-        });
-      }
-      isOpen = !isOpen;
+  function setupDesktopInteractions(target, tooltip, popperInstance) {
+    let isHoveringTooltip = false;
+    let hideTimeout = null;
+
+    const show = () => {
+      clearTimeout(hideTimeout);
+      tooltip.style.display = 'block';
+      popperInstance.update().then(() => {
+        requestAnimationFrame(() => tooltip.classList.add('tooltip-visible'));
+      });
     };
 
-    // Добавляем passive: false, чтобы preventDefault работал на touchstart
-    triggerElement.addEventListener('click', toggle, { passive: false });
-    triggerElement.addEventListener('touchstart', toggle, { passive: false });
-    triggerElement.addEventListener('touchend', (e) => {
-      e.preventDefault();  // Дополнительно блокируем на touchend
-    }, { passive: false });
+    const hide = () => {
+      hideTimeout = setTimeout(() => {
+        if (!isHoveringTooltip) {
+          tooltip.classList.remove('tooltip-visible');
+          setTimeout(() => tooltip.style.display = 'none', 200);
+        }
+      }, 100);
+    };
 
-    document.addEventListener('click', (e) => { 
-      if (isOpen && !tooltip.contains(e.target) && !triggerElement.contains(e.target)) { 
-        tooltip.classList.remove('tooltip-visible');
-        setTimeout(() => tooltip.style.display = 'none', 200);
-        isOpen = false; 
-      } 
+    target.addEventListener('mouseenter', show);
+    target.addEventListener('mouseleave', hide);
+    tooltip.addEventListener('mouseenter', () => { isHoveringTooltip = true; clearTimeout(hideTimeout); });
+    tooltip.addEventListener('mouseleave', () => { isHoveringTooltip = false; hide(); });
+  }
+
+  function setupMobileInteractions(tooltip, trigger) {
+    let isOpen = false;
+
+    const open = () => {
+      tooltip.style.display = 'block';
+      requestAnimationFrame(() => tooltip.classList.add('tooltip-visible'));
+      isOpen = true;
+    };
+
+    const close = () => {
+      tooltip.classList.remove('tooltip-visible');
+      setTimeout(() => tooltip.style.display = 'none', 200);
+      isOpen = false;
+    };
+
+    const handleTap = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (isOpen) close();
+      else open();
+    };
+
+    trigger.addEventListener('touchstart', handleTap, { passive: false });
+    trigger.addEventListener('click', handleTap, { passive: false });
+
+    document.addEventListener('touchstart', (e) => {
+      if (isOpen && !tooltip.contains(e.target) && !trigger.contains(e.target)) {
+        close();
+      }
     });
 
-    const observer = new MutationObserver(() => { 
-      if (!document.body.contains(triggerElement)) { 
-        tooltip.remove(); 
-        popperInstance.destroy(); 
-        observer.disconnect(); 
-      } 
+    document.addEventListener('click', (e) => {
+      if (isOpen && !tooltip.contains(e.target) && !trigger.contains(e.target)) {
+        close();
+      }
     });
-    observer.observe(document.body, { childList: true, subtree: true });
   }
 
 })();
