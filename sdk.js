@@ -481,7 +481,7 @@
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
-  function setupMobileTooltipInteractions(tooltip, popperInstance, triggerElement, isMobile) {
+  function setupMobileTooltipInteractions(tooltip, popperInstance, triggerElement) {
     let isOpen = false;
     const toggle = (e) => { 
       e.stopPropagation();
@@ -491,17 +491,9 @@
         setTimeout(() => tooltip.style.display = 'none', 200);
       } else {
         tooltip.style.display = 'block';
-        if (!isMobile) {
-          popperInstance.update().then(() => {
-            requestAnimationFrame(() => {
-              tooltip.classList.add('tooltip-visible');
-            });
-          });
-        } else {
-          requestAnimationFrame(() => {
-            tooltip.classList.add('tooltip-visible');
-          });
-        }
+        requestAnimationFrame(() => {
+          tooltip.classList.add('tooltip-visible');
+        });
       }
       isOpen = !isOpen;
     };
