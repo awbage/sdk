@@ -1,6 +1,6 @@
 (function () {
   const SUPABASE_URL = 'https://okvtotrptpeyayououex.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInRlZiI6Im9rdnRvdHJwdHBleWF5b3VvdWV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU3OTcwMzEsImV4cCI6MjA4MTM3MzAzMX0.xCXIlbxOIU2AGsJQF755hbWVOtQNdiDWhhKNwyJs4b4';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rdnRvdHJwdHBleWF5b3VvdWV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU3OTcwMzEsImV4cCI6MjA4MTM3MzAzMX0.xCXIlbxOIU2AGsJQF755hbWVOtQNdiDWhhKNwyJs4b4';
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', bootstrap);
@@ -21,7 +21,7 @@
     style.textContent = `
       .modern-tooltip {
         position: absolute;
-        z-index: 9999;
+        z-index: 2147483647;
         display: none;
         pointer-events: auto;
         opacity: 0;
@@ -132,6 +132,7 @@
           top: 50% !important;
           transform: translate(-50%, -50%) !important;
           inset: auto !important;
+          z-index: 2147483647 !important;
         }
 
         .modern-tooltip[data-mobile="true"] .tooltip-content {
@@ -222,7 +223,7 @@
 
     Object.assign(indicator.style, {
       position: 'absolute', width: '28px', height: '28px',
-      background: '#3b82f6', borderRadius: '50%', zIndex: '1000',
+      background: '#3b82f6', borderRadius: '50%', zIndex: '2147483647',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       color: '#fff', fontSize: '16px', fontWeight: 'bold',
       fontFamily: 'Arial, sans-serif', cursor: 'pointer',
@@ -436,7 +437,7 @@
     });
 
     if (isMobile) {
-      setupMobileTooltipInteractions(tooltip, popperInstance, indicator || target);
+      setupMobileTooltipInteractions(tooltip, popperInstance, indicator || target, isMobile);
     } else {
       setupDesktopTooltipInteractions(target, tooltip, popperInstance);
     }
@@ -480,7 +481,7 @@
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
-  function setupMobileTooltipInteractions(tooltip, popperInstance, triggerElement) {
+  function setupMobileTooltipInteractions(tooltip, popperInstance, triggerElement, isMobile) {
     let isOpen = false;
     const toggle = (e) => { 
       e.stopPropagation();
@@ -490,11 +491,17 @@
         setTimeout(() => tooltip.style.display = 'none', 200);
       } else {
         tooltip.style.display = 'block';
-        popperInstance.update().then(() => {
+        if (!isMobile) {
+          popperInstance.update().then(() => {
+            requestAnimationFrame(() => {
+              tooltip.classList.add('tooltip-visible');
+            });
+          });
+        } else {
           requestAnimationFrame(() => {
             tooltip.classList.add('tooltip-visible');
           });
-        });
+        }
       }
       isOpen = !isOpen;
     };
