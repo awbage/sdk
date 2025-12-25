@@ -9,7 +9,248 @@
   }
 
   function bootstrap() {
+    injectStyles();
     loadPopper().then(init);
+  }
+
+  function injectStyles() {
+    if (document.getElementById('modern-tooltip-styles')) return;
+    
+    const style = document.createElement('style');
+    style.id = 'modern-tooltip-styles';
+    style.textContent = `
+      .modern-tooltip {
+        position: absolute;
+        z-index: 9999;
+        display: none;
+        pointer-events: auto;
+        animation: tooltipFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      @keyframes tooltipFadeIn {
+        from {
+          opacity: 0;
+          transform: scale(0.9) translateY(5px);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
+
+      .tooltip-content {
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-radius: 16px;
+        padding: 16px 20px;
+        box-shadow: 
+          0 20px 40px rgba(0, 0, 0, 0.15),
+          0 0 0 1px rgba(0, 0, 0, 0.05),
+          0 0 60px rgba(102, 126, 234, 0.2);
+        color: #1e293b;
+        font-size: 14px;
+        line-height: 1.6;
+        max-width: 320px;
+        position: relative;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+
+      .tooltip-content::before {
+        content: '';
+        position: absolute;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.08), rgba(118, 75, 162, 0.08));
+        border-radius: 16px;
+        inset: 0;
+        z-index: -1;
+      }
+
+      .tooltip-arrow {
+        position: absolute;
+        width: 0;
+        height: 0;
+        z-index: -1;
+      }
+
+      .tooltip-arrow::before,
+      .tooltip-arrow::after {
+        content: '';
+        position: absolute;
+        border-style: solid;
+      }
+
+      /* Top placement */
+      .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow {
+        bottom: -8px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow::before {
+        border-width: 10px 10px 0 10px;
+        border-color: rgba(0, 0, 0, 0.08) transparent transparent transparent;
+        bottom: -2px;
+        left: -10px;
+      }
+
+      .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow::after {
+        border-width: 10px 10px 0 10px;
+        border-color: rgba(255, 255, 255, 0.98) transparent transparent transparent;
+        bottom: 0;
+        left: -10px;
+      }
+
+      /* Bottom placement */
+      .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow {
+        top: -8px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow::before {
+        border-width: 0 10px 10px 10px;
+        border-color: transparent transparent rgba(0, 0, 0, 0.08) transparent;
+        top: -2px;
+        left: -10px;
+      }
+
+      .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow::after {
+        border-width: 0 10px 10px 10px;
+        border-color: transparent transparent rgba(255, 255, 255, 0.98) transparent;
+        top: 0;
+        left: -10px;
+      }
+
+      /* Left placement */
+      .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow {
+        right: -8px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow::before {
+        border-width: 10px 0 10px 10px;
+        border-color: transparent transparent transparent rgba(0, 0, 0, 0.08);
+        right: -2px;
+        top: -10px;
+      }
+
+      .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow::after {
+        border-width: 10px 0 10px 10px;
+        border-color: transparent transparent transparent rgba(255, 255, 255, 0.98);
+        right: 0;
+        top: -10px;
+      }
+
+      /* Right placement */
+      .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow {
+        left: -8px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow::before {
+        border-width: 10px 10px 10px 0;
+        border-color: transparent rgba(0, 0, 0, 0.08) transparent transparent;
+        left: -2px;
+        top: -10px;
+      }
+
+      .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow::after {
+        border-width: 10px 10px 10px 0;
+        border-color: transparent rgba(255, 255, 255, 0.98) transparent transparent;
+        left: 0;
+        top: -10px;
+      }
+
+      .tooltip-content strong {
+        color: #667eea;
+        font-weight: 700;
+      }
+
+      .tooltip-content em {
+        color: #64748b;
+        font-style: italic;
+      }
+
+      .tooltip-content a {
+        color: #667eea;
+        text-decoration: none;
+        border-bottom: 1px solid rgba(102, 126, 234, 0.3);
+        transition: border-color 0.2s;
+      }
+
+      .tooltip-content a:hover {
+        border-bottom-color: #667eea;
+      }
+
+      .tooltip-close {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        background: rgba(30, 41, 59, 0.1);
+        border: none;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        font-size: 18px;
+        color: #64748b;
+        cursor: pointer;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        line-height: 1;
+        transition: all 0.2s;
+      }
+
+      .tooltip-close:hover {
+        background: rgba(30, 41, 59, 0.2);
+        color: #1e293b;
+        transform: scale(1.1);
+      }
+
+      .tooltip-mobile-indicator {
+        animation: indicatorPulse 2s ease-in-out infinite;
+      }
+
+      @keyframes indicatorPulse {
+        0%, 100% { box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4); }
+        50% { box-shadow: 0 4px 16px rgba(59, 130, 246, 0.6); }
+      }
+
+      /* Mobile styles */
+      @media (max-width: 768px) {
+        .modern-tooltip[data-mobile="true"] {
+          position: fixed !important;
+          left: 50% !important;
+          top: 50% !important;
+          transform: translate(-50%, -50%) !important;
+        }
+
+        .modern-tooltip[data-mobile="true"] .tooltip-content {
+          max-width: 90vw;
+          padding: 20px;
+          font-size: 15px;
+        }
+
+        .modern-tooltip[data-mobile="true"] .tooltip-arrow {
+          display: none;
+        }
+
+        .modern-tooltip[data-mobile="true"] .tooltip-close {
+          display: flex;
+        }
+      }
+
+      .tooltip-video-container {
+        margin-top: 12px;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      }
+    `;
+    document.head.appendChild(style);
   }
 
   function loadPopper() {
@@ -221,62 +462,67 @@
     }
 
     html = html.replace(/(https?:\/\/(?!(?:www\.)?(?:youtube\.com|youtu\.be))[^\s<]+)/g,
-      '<a href="$1" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: underline;">$1</a>');
+      '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
     html = html.replace(/(?<!https?:\/\/)(www\.(?!youtube\.com)[^\s<]+)/g,
-      '<a href="http://$1" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: underline;">$1</a>');
+      '<a href="http://$1" target="_blank" rel="noopener noreferrer">$1</a>');
 
     return { html, hasVideo, videoId };
   }
 
   function createYouTubeEmbed(videoId, isMobile) {
+    const container = document.createElement('div');
+    container.className = 'tooltip-video-container';
+    
     const iframe = document.createElement('iframe');
     iframe.src = `https://www.youtube.com/embed/${videoId}`;
     iframe.style.width = '100%';
     iframe.style.height = isMobile ? '200px' : '180px';
     iframe.style.border = 'none';
-    iframe.style.borderRadius = '6px';
-    iframe.style.marginTop = '8px';
+    iframe.style.display = 'block';
     iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture');
     iframe.setAttribute('allowfullscreen', 'true');
-    return iframe;
+    
+    container.appendChild(iframe);
+    return container;
   }
 
   function buildTooltip(text, isMobile) {
     const tooltip = document.createElement('div');
-    const { html, hasVideo, videoId } = parseContent(text);
+    tooltip.className = 'modern-tooltip';
+    if (isMobile) tooltip.setAttribute('data-mobile', 'true');
 
-    if (hasVideo) tooltip.style.maxWidth = isMobile ? '90vw' : '400px';
+    const content = document.createElement('div');
+    content.className = 'tooltip-content';
+
+    const { html, hasVideo, videoId } = parseContent(text);
 
     const textContainer = document.createElement('div');
     textContainer.innerHTML = html;
-    tooltip.appendChild(textContainer);
+    content.appendChild(textContainer);
 
-    if (hasVideo && videoId) tooltip.appendChild(createYouTubeEmbed(videoId, isMobile));
+    if (hasVideo && videoId) {
+      content.appendChild(createYouTubeEmbed(videoId, isMobile));
+      content.style.maxWidth = isMobile ? '90vw' : '400px';
+    }
 
     if (isMobile) {
       const closeBtn = document.createElement('button');
+      closeBtn.className = 'tooltip-close';
       closeBtn.innerHTML = '×';
-      Object.assign(closeBtn.style, {
-        position: 'absolute', top: '8px', right: '8px', background: 'rgba(255,255,255,0.2)',
-        border: 'none', borderRadius: '50%', width: '24px', height: '24px', fontSize: '18px',
-        color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center',
-        justifyContent: 'center', padding: '0', lineHeight: '1'
-      });
       closeBtn.setAttribute('aria-label', 'Close tooltip');
-      closeBtn.addEventListener('click', (e) => { e.stopPropagation(); tooltip.style.display = 'none'; });
-      tooltip.appendChild(closeBtn);
+      closeBtn.addEventListener('click', (e) => { 
+        e.stopPropagation(); 
+        tooltip.style.display = 'none'; 
+      });
+      content.appendChild(closeBtn);
     }
 
-    Object.assign(tooltip.style, {
-      background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
-      color: '#f1f5f9', padding: isMobile ? '16px' : '12px 16px',
-      borderRadius: '8px', fontSize: isMobile ? '15px' : '14px', lineHeight: '1.6',
-      maxWidth: hasVideo ? (isMobile ? '90vw' : '400px') : (isMobile ? '85vw' : '280px'),
-      zIndex: '9999', display: 'none', pointerEvents: 'auto',
-      boxShadow: '0 10px 25px rgba(0,0,0,0.4),0 0 0 1px rgba(255,255,255,0.1)',
-      fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif',
-      position: isMobile ? 'fixed' : 'absolute'
-    });
+    const arrow = document.createElement('div');
+    arrow.className = 'tooltip-arrow';
+    arrow.setAttribute('data-popper-arrow', '');
+
+    tooltip.appendChild(content);
+    tooltip.appendChild(arrow);
 
     return tooltip;
   }
@@ -287,7 +533,11 @@
 
     const popperInstance = Popper.createPopper(target, tooltip, {
       placement: rule.placement,
-      modifiers: [{ name: 'offset', options: { offset: [0, 10] } }, { name: 'preventOverflow', options: { padding: 8 } }],
+      modifiers: [
+        { name: 'offset', options: { offset: [0, 12] } },
+        { name: 'preventOverflow', options: { padding: 8 } },
+        { name: 'arrow', options: { element: tooltip.querySelector('.tooltip-arrow') } }
+      ],
     });
 
     if (isMobile) setupMobileTooltipInteractions(target, tooltip, popperInstance);
@@ -296,30 +546,70 @@
 
   function setupDesktopTooltipInteractions(target, tooltip, popperInstance) {
     let isHoveringTooltip = false, hideTimeout = null;
-    const show = () => { clearTimeout(hideTimeout); tooltip.style.display = 'block'; popperInstance.update(); };
-    const hide = () => { hideTimeout = setTimeout(() => { if (!isHoveringTooltip) tooltip.style.display = 'none'; }, 150); };
+    const show = () => { 
+      clearTimeout(hideTimeout); 
+      tooltip.style.display = 'block'; 
+      popperInstance.update(); 
+    };
+    const hide = () => { 
+      hideTimeout = setTimeout(() => { 
+        if (!isHoveringTooltip) tooltip.style.display = 'none'; 
+      }, 150); 
+    };
 
     target.addEventListener('mouseenter', show);
     target.addEventListener('mouseleave', hide);
-    tooltip.addEventListener('mouseenter', () => { isHoveringTooltip = true; clearTimeout(hideTimeout); });
-    tooltip.addEventListener('mouseleave', () => { isHoveringTooltip = false; hide(); });
+    tooltip.addEventListener('mouseenter', () => { 
+      isHoveringTooltip = true; 
+      clearTimeout(hideTimeout); 
+    });
+    tooltip.addEventListener('mouseleave', () => { 
+      isHoveringTooltip = false; 
+      hide(); 
+    });
 
     const observer = new MutationObserver(() => {
-      if (!document.body.contains(target)) { tooltip.remove(); popperInstance.destroy(); observer.disconnect(); }
+      if (!document.body.contains(target)) { 
+        tooltip.remove(); 
+        popperInstance.destroy(); 
+        observer.disconnect(); 
+      }
     });
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
   function setupMobileTooltipInteractions(target, tooltip, popperInstance) {
     let isOpen = false;
-    const toggle = (e) => { e.preventDefault(); e.stopPropagation(); isOpen ? tooltip.style.display = 'none' : (tooltip.style.left='50%', tooltip.style.top='50%', tooltip.style.transform='translate(-50%, -50%)', tooltip.style.display='block'); isOpen = !isOpen; };
+    const toggle = (e) => { 
+      e.preventDefault(); 
+      e.stopPropagation(); 
+      
+      if (isOpen) {
+        tooltip.style.display = 'none';
+      } else {
+        tooltip.style.display = 'block';
+        popperInstance.update();
+      }
+      isOpen = !isOpen;
+    };
 
     target.addEventListener('click', toggle);
     target.addEventListener('touchend', toggle);
 
-    document.addEventListener('click', (e) => { if (isOpen && !tooltip.contains(e.target) && !target.contains(e.target)) { tooltip.style.display='none'; isOpen=false; } });
+    document.addEventListener('click', (e) => { 
+      if (isOpen && !tooltip.contains(e.target) && !target.contains(e.target)) { 
+        tooltip.style.display = 'none'; 
+        isOpen = false; 
+      } 
+    });
 
-    const observer = new MutationObserver(() => { if (!document.body.contains(target)) { tooltip.remove(); popperInstance.destroy(); observer.disconnect(); } });
+    const observer = new MutationObserver(() => { 
+      if (!document.body.contains(target)) { 
+        tooltip.remove(); 
+        popperInstance.destroy(); 
+        observer.disconnect(); 
+      } 
+    });
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
