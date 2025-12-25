@@ -437,48 +437,10 @@
     });
 
     if (isMobile) {
-      setupMobileTooltipInteractions(tooltip, popperInstance, indicator || target, isMobile);
+      setupMobileTooltipInteractions(tooltip, popperInstance, indicator || target);
     } else {
       setupDesktopTooltipInteractions(target, tooltip, popperInstance);
     }
-  }
-
-  function setupDesktopTooltipInteractions(target, tooltip, popperInstance) {
-    let isHoveringTooltip = false;
-    let hideTimeout = null;
-    
-    const show = () => { 
-      clearTimeout(hideTimeout);
-      tooltip.style.display = 'block';
-      popperInstance.update().then(() => {
-        requestAnimationFrame(() => {
-          tooltip.classList.add('tooltip-visible');
-        });
-      });
-    };
-    
-    const hide = () => { 
-      hideTimeout = setTimeout(() => { 
-        if (!isHoveringTooltip) {
-          tooltip.classList.remove('tooltip-visible');
-          setTimeout(() => tooltip.style.display = 'none', 200);
-        }
-      }, 100); 
-    };
-
-    target.addEventListener('mouseenter', show);
-    target.addEventListener('mouseleave', hide);
-    tooltip.addEventListener('mouseenter', () => { isHoveringTooltip = true; clearTimeout(hideTimeout); });
-    tooltip.addEventListener('mouseleave', () => { isHoveringTooltip = false; hide(); });
-
-    const observer = new MutationObserver(() => {
-      if (!document.body.contains(target)) { 
-        tooltip.remove(); 
-        popperInstance.destroy(); 
-        observer.disconnect(); 
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
   }
 
   function setupMobileTooltipInteractions(tooltip, popperInstance, triggerElement) {
@@ -491,6 +453,8 @@
         setTimeout(() => tooltip.style.display = 'none', 200);
       } else {
         tooltip.style.display = 'block';
+        // НЕ вызываем popperInstance.update() на мобильных!
+        // Позиционирование полностью берёт на себя CSS с data-mobile="true"
         requestAnimationFrame(() => {
           tooltip.classList.add('tooltip-visible');
         });
