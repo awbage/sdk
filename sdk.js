@@ -233,23 +233,23 @@
     const offset = '8px';
     let positionStyles = {};
 
-    if (placement.includes('top')) positionStyles = { bottom: '100%', marginBottom: offset };
-    else if (placement.includes('bottom')) positionStyles = { top: '100%', marginTop: offset };
-    else if (placement.includes('left')) positionStyles = { right: '100%', marginRight: offset };
-    else if (placement.includes('right')) positionStyles = { left: '100%', marginLeft: offset };
-    else positionStyles = { top: '-8px', right: '-8px' };
-
-    if (placement === 'top' || placement === 'bottom') positionStyles.right = '0';
-    else if (placement === 'left' || placement === 'right') {
-      positionStyles.top = '50%';
-      positionStyles.transform = 'translateY(-50%)';
+    if (placement.includes('top')) {
+      positionStyles = { bottom: '100%', marginBottom: offset, left: '50%', transform: 'translateX(-50%)' };
+    } else if (placement.includes('bottom')) {
+      positionStyles = { top: '100%', marginTop: offset, left: '50%', transform: 'translateX(-50%)' };
+    } else if (placement.includes('left')) {
+      positionStyles = { right: '100%', marginRight: offset, top: '50%', transform: 'translateY(-50%)' };
+    } else if (placement.includes('right')) {
+      positionStyles = { left: '100%', marginLeft: offset, top: '50%', transform: 'translateY(-50%)' };
+    } else {
+      positionStyles = { top: '-8px', right: '-8px' };
     }
 
     Object.assign(indicator.style, {
-      position: 'absolute', width: '20px', height: '20px',
+      position: 'absolute', width: '24px', height: '24px',
       background: '#3b82f6', borderRadius: '50%', zIndex: '1000',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      color: '#fff', fontSize: '12px', fontWeight: 'bold',
+      color: '#fff', fontSize: '14px', fontWeight: 'bold',
       fontFamily: 'Arial, sans-serif', cursor: 'pointer',
       boxShadow: '0 2px 8px rgba(59, 130, 246, 0.4)',
       transition: 'transform 0.2s ease, box-shadow 0.2s ease',
@@ -546,9 +546,9 @@
   function setupMobileTooltipInteractions(target, tooltip, popperInstance) {
     let isOpen = false;
     const toggle = (e) => { 
-      e.preventDefault(); 
-      e.stopPropagation(); 
-      
+      e.stopPropagation();  // Keep this to prevent bubbling to document
+      console.log('Toggle attempted', isOpen);  // Add this log for debugging
+
       if (isOpen) {
         tooltip.classList.remove('tooltip-visible');
         setTimeout(() => tooltip.style.display = 'none', 200);
@@ -564,7 +564,7 @@
     };
 
     target.addEventListener('click', toggle);
-    target.addEventListener('touchend', toggle);
+    target.addEventListener('touchstart', toggle);  // Changed to touchstart for quicker response
 
     document.addEventListener('click', (e) => { 
       if (isOpen && !tooltip.contains(e.target) && !target.contains(e.target)) { 
@@ -579,7 +579,7 @@
         tooltip.remove(); 
         popperInstance.destroy(); 
         observer.disconnect(); 
-      } 
+      }
     });
     observer.observe(document.body, { childList: true, subtree: true });
   }
