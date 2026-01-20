@@ -7,14 +7,38 @@
   const log = (...args) => DEBUG && console.log('[Tooltip SDK]', ...args);
   const error = (...args) => console.error('[Tooltip SDK ERROR]', ...args);
 
+  let tooltipRules = [];
+  let isMobile = false;
+  let attachedElements = new WeakSet(); // Track which elements already have tooltips
+
   log('SDK loaded, initializing...');
 
+  // Wait for complete DOM load
   if (document.readyState === 'loading') {
     log('Document still loading, waiting for DOMContentLoaded...');
-    document.addEventListener('DOMContentLoaded', bootstrap);
+    document.addEventListener('DOMContentLoaded', () => {
+      log('DOMContentLoaded fired');
+      waitForCompleteLoad();
+    });
   } else {
-    log('Document ready, bootstrapping immediately...');
-    bootstrap();
+    log('Document already loaded');
+    waitForCompleteLoad();
+  }
+
+  function waitForCompleteLoad() {
+    // Wait a bit more for dynamic content (especially React/Vue apps)
+    log('Waiting for dynamic content to load...');
+    
+    if (document.readyState === 'complete') {
+      log('Document already complete, starting with delay');
+      setTimeout(bootstrap, 500); // Small delay for SPAs
+    } else {
+      log('Waiting for window.onload...');
+      window.addEventListener('load', () => {
+        log('window.onload fired, starting with delay');
+        setTimeout(bootstrap, 500); // Small delay after load
+      });
+    }
   }
 
   function bootstrap() {
@@ -178,16 +202,16 @@
       };
       script.onerror = () => {
         error('Failed to load Popper.js');
-        resolve(); // Continue anyway
+        resolve();
       };
       document.head.appendChild(script);
     });
   }
 
   function isMobileDevice() {
-    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
-    log('Device type:', isMobile ? 'Mobile' : 'Desktop');
-    return isMobile;
+    const mobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
+    log('Device type:', mobile ? 'Mobile' : 'Desktop');
+    return mobile;
   }
 
   async function init() {
@@ -200,36 +224,86 @@
     }
     log('Project ID:', projectId);
 
-    const rules = await fetchTooltipRules(projectId);
-    log('Fetched rules:', rules);
+    tooltipRules = await fetchTooltipRules(projectId);
+    log('Fetched rules:', tooltipRules);
     
-    if (!rules || rules.length === 0) {
+    if (!tooltipRules || tooltipRules.length === 0) {
       log('No tooltip rules found for this page');
       return;
     }
 
-    const targets = findTargets(rules);
+    isMobile = isMobileDevice();
+
+    // Initial attachment
+    attachTooltips();
+
+    // Setup MutationObserver to watch for dynamic content
+    setupDynamicContentObserver();
+    
+    log('Tooltip system fully initialized');
+  }
+
+  function attachTooltips() {
+    const targets = findTargets(tooltipRules);
     log('Found targets:', targets.length);
     
     if (targets.length === 0) {
-      error('No elements found matching the selectors');
+      log('No elements found matching the selectors (yet)');
       return;
     }
 
-    const isMobile = isMobileDevice();
-
     targets.forEach(({ element, rule }, index) => {
-      log(`Creating tooltip ${index + 1}/${targets.length} for:`, rule.selector);
+      // Skip if already has tooltip
+      if (attachedElements.has(element)) {
+        log('Element already has tooltip, skipping:', rule.selector);
+        return;
+      }
+
+      log(`Attaching tooltip ${index + 1}/${targets.length} to:`, rule.selector);
       let indicator = null;
       if (isMobile) {
         indicator = addMobileIndicator(element, rule);
         log('Mobile indicator added');
       }
       createTooltip(element, rule, isMobile, indicator);
-      log('Tooltip created');
+      attachedElements.add(element);
+      log('Tooltip attached');
     });
 
-    log('All tooltips initialized successfully!');
+    log(`Tooltips attached: ${targets.length}`);
+  }
+
+  function setupDynamicContentObserver() {
+    log('Setting up MutationObserver for dynamic content...');
+
+    const observer = new MutationObserver((mutations) => {
+      let shouldReattach = false;
+
+      for (const mutation of mutations) {
+        // Check if new nodes were added
+        if (mutation.addedNodes.length > 0) {
+          shouldReattach = true;
+          break;
+        }
+      }
+
+      if (shouldReattach) {
+        log('DOM changed, checking for new elements...');
+        // Debounce: wait a bit before reattaching to avoid too many calls
+        clearTimeout(observer.debounceTimer);
+        observer.debounceTimer = setTimeout(() => {
+          attachTooltips();
+        }, 300);
+      }
+    });
+
+    // Observe the entire document for changes
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+
+    log('MutationObserver active - will detect dynamically added elements');
   }
 
   function addMobileIndicator(element, rule) {
@@ -390,16 +464,13 @@
   }
 
   function findTargets(rules) {
-    log('Finding target elements for', rules.length, 'rules');
-    
     return rules.map((rule, index) => {
-      log(`Finding element ${index + 1}/${rules.length} with selector:`, rule.selector);
       const element = smartFindElement(rule.selector);
       
       if (!element) {
-        error(`Element not found for selector: "${rule.selector}"`);
+        log(`Element not found (yet) for selector: "${rule.selector}"`);
       } else {
-        log('✓ Found element:', element);
+        log('✓ Found element for:', rule.selector);
       }
       
       return element ? { element, rule } : null;
@@ -407,57 +478,37 @@
   }
 
   function smartFindElement(selector) {
-    if (!selector) {
-      error('Empty selector provided');
-      return null;
-    }
-
-    log('Trying to find element with selector:', selector);
+    if (!selector) return null;
 
     // Try as class list (space-separated classes)
     if (!/[.#\[\]\s>+~:]/.test(selector) && selector.includes(' ')) {
       const css = '.' + selector.trim().split(/\s+/).join('.');
-      log('Trying as class list:', css);
       const el = document.querySelector(css);
-      if (el) {
-        log('✓ Found via class list');
-        return el;
-      }
+      if (el) return el;
     }
 
     // Try as CSS selector
     try { 
-      log('Trying as CSS selector:', selector);
       const el = document.querySelector(selector); 
-      if (el) {
-        log('✓ Found via CSS selector');
-        return el;
-      }
-    } catch (e) {
-      log('CSS selector failed:', e.message);
-    }
+      if (el) return el;
+    } catch {}
 
     // Try exact text match
-    log('Trying exact text match for:', selector);
     const exactTextElements = Array.from(document.querySelectorAll('*')).filter(
       el => el.offsetParent !== null && el.textContent.trim() === selector.trim()
     );
     if (exactTextElements.length > 0) {
-      log(`✓ Found ${exactTextElements.length} elements with exact text match`);
       return exactTextElements.sort((a, b) => a.offsetWidth * a.offsetHeight < b.offsetWidth * b.offsetHeight ? -1 : 1)[0];
     }
 
     // Try partial text match
-    log('Trying partial text match for:', selector);
     const partialTextElements = Array.from(document.querySelectorAll('*')).filter(
       el => el.offsetParent !== null && el.textContent.includes(selector)
     );
     if (partialTextElements.length > 0) {
-      log(`✓ Found ${partialTextElements.length} elements with partial text match`);
       return partialTextElements.sort((a, b) => a.offsetWidth * a.offsetHeight < b.offsetWidth * b.offsetHeight ? -1 : 1)[0];
     }
 
-    log('✗ Element not found with any strategy');
     return null;
   }
 
