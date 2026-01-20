@@ -2,20 +2,37 @@
   const SUPABASE_URL = 'https://okvtotrptpeyayououex.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rdnRvdHJwdHBleWF5b3VvdWV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU3OTcwMzEsImV4cCI6MjA4MTM3MzAzMX0.xCXIlbxOIU2AGsJQF755hbWVOtQNdiDWhhKNwyJs4b4';
 
+  // DEBUG MODE - set to false in production
+  const DEBUG = true;
+  const log = (...args) => DEBUG && console.log('[Tooltip SDK]', ...args);
+  const error = (...args) => console.error('[Tooltip SDK ERROR]', ...args);
+
+  log('SDK loaded, initializing...');
+
   if (document.readyState === 'loading') {
+    log('Document still loading, waiting for DOMContentLoaded...');
     document.addEventListener('DOMContentLoaded', bootstrap);
   } else {
+    log('Document ready, bootstrapping immediately...');
     bootstrap();
   }
 
   function bootstrap() {
+    log('Bootstrap started');
     injectStyles();
-    loadPopper().then(init);
+    loadPopper().then(() => {
+      log('Popper.js loaded, starting init...');
+      init();
+    });
   }
 
   function injectStyles() {
-    if (document.getElementById('modern-tooltip-styles')) return;
+    if (document.getElementById('modern-tooltip-styles')) {
+      log('Styles already injected, skipping');
+      return;
+    }
     
+    log('Injecting tooltip styles...');
     const style = document.createElement('style');
     style.id = 'modern-tooltip-styles';
     style.textContent = `
@@ -142,40 +159,77 @@
       .tooltip-content.has-video { max-width: 360px; }
     `;
     document.head.appendChild(style);
+    log('Styles injected successfully');
   }
 
   function loadPopper() {
     return new Promise((resolve) => {
-      if (window.Popper) return resolve();
+      if (window.Popper) {
+        log('Popper.js already loaded');
+        return resolve();
+      }
+      log('Loading Popper.js from CDN...');
       const script = document.createElement('script');
       script.src = 'https://unpkg.com/@popperjs/core@2/dist/umd/popper.min.js';
       script.async = true;
-      script.onload = resolve;
+      script.onload = () => {
+        log('Popper.js loaded successfully');
+        resolve();
+      };
+      script.onerror = () => {
+        error('Failed to load Popper.js');
+        resolve(); // Continue anyway
+      };
       document.head.appendChild(script);
     });
   }
 
   function isMobileDevice() {
-    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
+    log('Device type:', isMobile ? 'Mobile' : 'Desktop');
+    return isMobile;
   }
 
   async function init() {
+    log('Init started');
+    
     const projectId = getProjectIdFromScriptTag();
-    if (!projectId) return;
+    if (!projectId) {
+      error('No project ID found');
+      return;
+    }
+    log('Project ID:', projectId);
 
     const rules = await fetchTooltipRules(projectId);
-    if (!rules || rules.length === 0) return;
+    log('Fetched rules:', rules);
+    
+    if (!rules || rules.length === 0) {
+      log('No tooltip rules found for this page');
+      return;
+    }
 
     const targets = findTargets(rules);
-    if (targets.length === 0) return;
+    log('Found targets:', targets.length);
+    
+    if (targets.length === 0) {
+      error('No elements found matching the selectors');
+      return;
+    }
 
     const isMobile = isMobileDevice();
 
-    targets.forEach(({ element, rule }) => {
+    targets.forEach(({ element, rule }, index) => {
+      log(`Creating tooltip ${index + 1}/${targets.length} for:`, rule.selector);
       let indicator = null;
-      if (isMobile) indicator = addMobileIndicator(element, rule);
+      if (isMobile) {
+        indicator = addMobileIndicator(element, rule);
+        log('Mobile indicator added');
+      }
       createTooltip(element, rule, isMobile, indicator);
+      log('Tooltip created');
     });
+
+    log('All tooltips initialized successfully!');
   }
 
   function addMobileIndicator(element, rule) {
@@ -225,26 +279,44 @@
   }
 
   function getProjectIdFromScriptTag() {
-    if (window.TOOLTIP_PROJECT_ID) return window.TOOLTIP_PROJECT_ID;
+    if (window.TOOLTIP_PROJECT_ID) {
+      log('Project ID from window.TOOLTIP_PROJECT_ID');
+      return window.TOOLTIP_PROJECT_ID;
+    }
 
     const scripts = document.querySelectorAll('script[src*="sdk.js"]');
+    log('Found SDK script tags:', scripts.length);
+    
     for (const script of scripts) {
-      if (script.dataset.projectId) return script.dataset.projectId;
+      if (script.dataset.projectId) {
+        log('Project ID from data-project-id attribute');
+        return script.dataset.projectId;
+      }
       if (script.src) {
         try {
           const url = new URL(script.src);
           const id = url.searchParams.get('id') || url.searchParams.get('project_id');
-          if (id) return id;
+          if (id) {
+            log('Project ID from URL parameter:', id);
+            return id;
+          }
         } catch {}
       }
     }
 
     const currentScript = document.currentScript;
-    if (currentScript?.dataset.projectId) return currentScript.dataset.projectId;
+    if (currentScript?.dataset.projectId) {
+      log('Project ID from currentScript data-project-id');
+      return currentScript.dataset.projectId;
+    }
     if (currentScript?.src) {
       try {
         const url = new URL(currentScript.src);
-        return url.searchParams.get('id') || url.searchParams.get('project_id');
+        const id = url.searchParams.get('id') || url.searchParams.get('project_id');
+        if (id) {
+          log('Project ID from currentScript URL');
+          return id;
+        }
       } catch {}
     }
 
@@ -252,24 +324,58 @@
   }
 
   async function fetchTooltipRules(projectId) {
+    log('Fetching tooltip rules for project:', projectId);
+    log('Current pathname:', window.location.pathname);
+    
     try {
-      const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/projects?select=config&id=eq.${projectId}`,
-        { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }
-      );
+      const url = `${SUPABASE_URL}/rest/v1/projects?select=config&id=eq.${projectId}`;
+      log('Fetching from:', url);
+      
+      const response = await fetch(url, { 
+        headers: { 
+          apikey: SUPABASE_ANON_KEY, 
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}` 
+        } 
+      });
 
-      if (!response.ok) return [];
+      if (!response.ok) {
+        error('Fetch failed with status:', response.status);
+        return [];
+      }
+      
       const data = await response.json();
-      if (!data.length || !Array.isArray(data[0].config)) return [];
+      log('API response:', data);
+      
+      if (!data.length) {
+        error('No project found with this ID');
+        return [];
+      }
+      
+      if (!Array.isArray(data[0].config)) {
+        error('Project config is not an array:', data[0].config);
+        return [];
+      }
 
       const pages = data[0].config;
+      log('Total pages configured:', pages.length);
+      log('Pages:', pages);
+      
       const currentPath = window.location.pathname;
 
-      const matchingPage = pages.find(page =>
-        page.path && page.tooltips && Array.isArray(page.tooltips) &&
-        (currentPath === page.path || currentPath.startsWith(page.path + '/'))
-      );
-      if (!matchingPage) return [];
+      const matchingPage = pages.find(page => {
+        log('Checking page:', page.path, 'against current:', currentPath);
+        return page.path && page.tooltips && Array.isArray(page.tooltips) &&
+          (currentPath === page.path || currentPath.startsWith(page.path + '/'));
+      });
+      
+      if (!matchingPage) {
+        log('No matching page found for path:', currentPath);
+        log('Available paths:', pages.map(p => p.path));
+        return [];
+      }
+
+      log('Found matching page:', matchingPage.path);
+      log('Tooltips on this page:', matchingPage.tooltips.length);
 
       return matchingPage.tooltips.map(t => ({
         id: t.id,
@@ -278,42 +384,80 @@
         placement: t.placement || 'top',
       }));
     } catch (err) {
+      error('Error fetching tooltip rules:', err);
       return [];
     }
   }
 
   function findTargets(rules) {
-    return rules.map(rule => {
+    log('Finding target elements for', rules.length, 'rules');
+    
+    return rules.map((rule, index) => {
+      log(`Finding element ${index + 1}/${rules.length} with selector:`, rule.selector);
       const element = smartFindElement(rule.selector);
+      
+      if (!element) {
+        error(`Element not found for selector: "${rule.selector}"`);
+      } else {
+        log('✓ Found element:', element);
+      }
+      
       return element ? { element, rule } : null;
     }).filter(Boolean);
   }
 
   function smartFindElement(selector) {
-    if (!selector) return null;
-
-    if (!/[.#\[\]\s>+~:]/.test(selector) && selector.includes(' ')) {
-      const css = '.' + selector.trim().split(/\s+/).join('.');
-      const el = document.querySelector(css);
-      if (el) return el;
+    if (!selector) {
+      error('Empty selector provided');
+      return null;
     }
 
-    try { const el = document.querySelector(selector); if (el) return el; } catch {}
+    log('Trying to find element with selector:', selector);
 
+    // Try as class list (space-separated classes)
+    if (!/[.#\[\]\s>+~:]/.test(selector) && selector.includes(' ')) {
+      const css = '.' + selector.trim().split(/\s+/).join('.');
+      log('Trying as class list:', css);
+      const el = document.querySelector(css);
+      if (el) {
+        log('✓ Found via class list');
+        return el;
+      }
+    }
+
+    // Try as CSS selector
+    try { 
+      log('Trying as CSS selector:', selector);
+      const el = document.querySelector(selector); 
+      if (el) {
+        log('✓ Found via CSS selector');
+        return el;
+      }
+    } catch (e) {
+      log('CSS selector failed:', e.message);
+    }
+
+    // Try exact text match
+    log('Trying exact text match for:', selector);
     const exactTextElements = Array.from(document.querySelectorAll('*')).filter(
       el => el.offsetParent !== null && el.textContent.trim() === selector.trim()
     );
     if (exactTextElements.length > 0) {
+      log(`✓ Found ${exactTextElements.length} elements with exact text match`);
       return exactTextElements.sort((a, b) => a.offsetWidth * a.offsetHeight < b.offsetWidth * b.offsetHeight ? -1 : 1)[0];
     }
 
+    // Try partial text match
+    log('Trying partial text match for:', selector);
     const partialTextElements = Array.from(document.querySelectorAll('*')).filter(
       el => el.offsetParent !== null && el.textContent.includes(selector)
     );
     if (partialTextElements.length > 0) {
+      log(`✓ Found ${partialTextElements.length} elements with partial text match`);
       return partialTextElements.sort((a, b) => a.offsetWidth * a.offsetHeight < b.offsetWidth * b.offsetHeight ? -1 : 1)[0];
     }
 
+    log('✗ Element not found with any strategy');
     return null;
   }
 
