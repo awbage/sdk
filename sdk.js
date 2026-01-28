@@ -349,6 +349,83 @@
           0 20px 45px rgba(0, 0, 0, 0.25),
           0 0 0 1px rgba(203, 213, 225, 0.5);
       }
+
+      /* -------- Banner (top of page) -------- */
+      .tt-banner {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 2147483647;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 16px;
+        background: rgba(17, 24, 39, 0.92);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        color: #ffffff;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.35);
+        border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+        transform: translateY(-110%);
+        transition: transform 0.18s ease-out;
+      }
+      .tt-banner.tt-banner--visible { transform: translateY(0); }
+      .tt-banner[data-theme="light"] {
+        background: rgba(255, 255, 255, 0.92);
+        color: #0f172a;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.10);
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+      }
+      .tt-banner__inner {
+        width: min(920px, calc(100vw - 24px));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      .tt-banner__text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        overflow: hidden;
+        min-width: 0;
+      }
+      .tt-banner__title {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tt-banner__message {
+        font-size: 12px;
+        opacity: 0.9;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tt-banner[data-theme="light"] .tt-banner__message { opacity: 0.8; }
+      .tt-banner__cta {
+        flex: 0 0 auto;
+        background: #ffffff;
+        color: #111827;
+        border-radius: 999px;
+        padding: 8px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+      }
+      .tt-banner__cta:hover { filter: brightness(0.96); }
+      .tt-banner[data-theme="light"] .tt-banner__cta {
+        background: #111827;
+        color: #ffffff;
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+      }
     `;
     document.head.appendChild(style);
     log('Styles injected successfully');
@@ -392,18 +469,34 @@
     }
     log('Project ID:', projectId);
 
-    tooltipRules = await fetchTooltipRules(projectId);
-    log('Fetched rules:', tooltipRules);
-    
-    if (!tooltipRules || tooltipRules.length === 0) {
-      log('No tooltip rules found for this page');
-      return;
+    const pageData = await fetchPageData(projectId);
+    log('Fetched page data:', pageData);
+
+    // Render banners even if there are no tooltips
+    if (pageData && Array.isArray(pageData.banners) && pageData.banners.length) {
+      renderBanners(projectId, pageData.banners);
     }
+
+    tooltipRules = (pageData && Array.isArray(pageData.tooltips))
+      ? pageData.tooltips.map(t => ({
+          id: t.id,
+          selector: t.selector,
+          text: t.content,
+          placement: t.placement || 'top',
+          theme: t.theme || 'dark',
+        }))
+      : [];
+
+    log('Fetched tooltip rules:', tooltipRules);
 
     isMobile = isMobileDevice();
 
     // Initial attachment
-    attachTooltips();
+    if (tooltipRules && tooltipRules.length) {
+      attachTooltips();
+    } else {
+      log('No tooltip rules found for this page');
+    }
 
     // Setup MutationObserver to watch for dynamic content
     setupDynamicContentObserver();
@@ -565,8 +658,17 @@
     return null;
   }
 
-  async function fetchTooltipRules(projectId) {
-    log('Fetching tooltip rules for project:', projectId);
+  function normalizePages(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.map(p => ({
+      ...p,
+      tooltips: Array.isArray(p?.tooltips) ? p.tooltips : [],
+      banners: Array.isArray(p?.banners) ? p.banners : [],
+    }));
+  }
+
+  async function fetchPageData(projectId) {
+    log('Fetching page data for project:', projectId);
     log('Current pathname:', window.location.pathname);
     
     try {
@@ -595,10 +697,10 @@
       
       if (!Array.isArray(data[0].config)) {
         error('Project config is not an array:', data[0].config);
-        return [];
+        return { tooltips: [], banners: [] };
       }
 
-      const pages = data[0].config;
+      const pages = normalizePages(data[0].config);
       log('Total pages configured:', pages.length);
       log('Pages:', pages);
       
@@ -606,30 +708,84 @@
 
       const matchingPage = pages.find(page => {
         log('Checking page:', page.path, 'against current:', currentPath);
-        return page.path && page.tooltips && Array.isArray(page.tooltips) &&
+        return page.path &&
           (currentPath === page.path || currentPath.startsWith(page.path + '/'));
       });
       
       if (!matchingPage) {
         log('No matching page found for path:', currentPath);
         log('Available paths:', pages.map(p => p.path));
-        return [];
+        return { tooltips: [], banners: [] };
       }
 
       log('Found matching page:', matchingPage.path);
-      log('Tooltips on this page:', matchingPage.tooltips.length);
+      log('Tooltips on this page:', (matchingPage.tooltips || []).length);
+      log('Banners on this page:', (matchingPage.banners || []).length);
 
-      return matchingPage.tooltips.map(t => ({
-        id: t.id,
-        selector: t.selector,
-        text: t.content,
-        placement: t.placement || 'top',
-        theme: t.theme || 'dark',
-      }));
+      return {
+        tooltips: Array.isArray(matchingPage.tooltips) ? matchingPage.tooltips : [],
+        banners: Array.isArray(matchingPage.banners) ? matchingPage.banners : [],
+      };
     } catch (err) {
-      error('Error fetching tooltip rules:', err);
-      return [];
+      error('Error fetching page data:', err);
+      return { tooltips: [], banners: [] };
     }
+  }
+
+  function renderBanners(projectId, banners) {
+    // For now: show the first banner for the page
+    const banner = banners[0];
+    if (!banner) return;
+
+    const id = banner.id || 'banner';
+    const dismissedKey = `tt_banner_dismissed_${projectId}_${id}`;
+    if (sessionStorage.getItem(dismissedKey) === '1') {
+      log('Banner dismissed in this session, skipping:', id);
+      return;
+    }
+
+    // Remove any existing banner before showing a new one
+    const existing = document.querySelector('.tt-banner');
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+
+    const el = document.createElement('div');
+    el.className = 'tt-banner';
+    el.setAttribute('data-theme', banner.theme === 'light' ? 'light' : 'dark');
+
+    const title = (banner.title || 'Announcement').toString();
+    const message = (banner.message || '').toString();
+    const ctaText = (banner.ctaText || 'Got it').toString();
+
+    el.innerHTML = `
+      <div class="tt-banner__inner">
+        <div class="tt-banner__text">
+          <div class="tt-banner__title"></div>
+          <div class="tt-banner__message"></div>
+        </div>
+        <button type="button" class="tt-banner__cta"></button>
+      </div>
+    `;
+
+    el.querySelector('.tt-banner__title').textContent = title;
+    el.querySelector('.tt-banner__message').textContent = message;
+    el.querySelector('.tt-banner__cta').textContent = ctaText;
+
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('tt-banner--visible'));
+
+    const close = () => {
+      sessionStorage.setItem(dismissedKey, '1');
+      el.classList.remove('tt-banner--visible');
+      setTimeout(() => {
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      }, 220);
+    };
+
+    el.querySelector('.tt-banner__cta').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    });
   }
 
   function findTargets(rules) {
