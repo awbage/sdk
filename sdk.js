@@ -124,7 +124,7 @@
       }
 
       .tooltip-content em {
-        font-style: normal;
+        font-style: italic;
         color: #a5b4fc;
       }
 
@@ -272,6 +272,82 @@
 
       .tooltip-content.has-video {
         max-width: 380px;
+      }
+
+      /* Light theme styles */
+      .modern-tooltip[data-theme="light"] {
+        filter: drop-shadow(0 18px 45px rgba(0, 0, 0, 0.12));
+      }
+
+      .modern-tooltip[data-theme="light"].tooltip-visible {
+        filter: drop-shadow(0 22px 55px rgba(0, 0, 0, 0.15));
+      }
+
+      .modern-tooltip[data-theme="light"] .tooltip-content {
+        background: radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.08), transparent 40%),
+                    radial-gradient(circle at 100% 0%, rgba(139, 92, 246, 0.12), transparent 45%),
+                    radial-gradient(circle at 50% 120%, rgba(236, 72, 153, 0.10), transparent 50%),
+                    rgba(255, 255, 255, 0.98);
+        box-shadow:
+          0 24px 60px rgba(0, 0, 0, 0.15),
+          0 0 0 1px rgba(203, 213, 225, 0.5),
+          inset 0 0 0 0.5px rgba(255, 255, 255, 0.8);
+        color: #111827;
+      }
+
+      .modern-tooltip[data-theme="light"] .tooltip-content::before {
+        background:
+          linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.05));
+        opacity: 0.4;
+        mix-blend-mode: normal;
+      }
+
+      .modern-tooltip[data-theme="light"] .tooltip-content strong {
+        color: #020617;
+        font-weight: 600;
+      }
+
+      .modern-tooltip[data-theme="light"] .tooltip-content em {
+        font-style: italic;
+        color: #111827;
+      }
+
+      .modern-tooltip[data-theme="light"] .tooltip-content h1,
+      .modern-tooltip[data-theme="light"] .tooltip-content h2,
+      .modern-tooltip[data-theme="light"] .tooltip-content h3 {
+        color: #020617;
+        font-weight: 600;
+      }
+
+      .modern-tooltip[data-theme="light"] .tooltip-content a {
+        color: #2563eb;
+      }
+
+      .modern-tooltip[data-theme="light"] .tooltip-arrow {
+        filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25));
+      }
+
+      .modern-tooltip[data-theme="light"] .tooltip-arrow::before {
+        background: rgba(255, 255, 255, 0.98);
+        box-shadow:
+          0 0 0 1px rgba(203, 213, 225, 0.5),
+          inset 0 0 0 0.5px rgba(255, 255, 255, 0.8);
+      }
+
+      .modern-tooltip[data-theme="light"] .tooltip-close {
+        background: radial-gradient(circle at 0 0, rgba(148, 163, 184, 0.2), transparent 55%);
+        color: #64748b;
+      }
+
+      .modern-tooltip[data-theme="light"] .tooltip-close:hover {
+        background: radial-gradient(circle at 0 0, rgba(148, 163, 184, 0.3), transparent 60%);
+        color: #020617;
+      }
+
+      .modern-tooltip[data-theme="light"] .tooltip-video-container {
+        box-shadow:
+          0 20px 45px rgba(0, 0, 0, 0.25),
+          0 0 0 1px rgba(203, 213, 225, 0.5);
       }
     `;
     document.head.appendChild(style);
@@ -548,6 +624,7 @@
         selector: t.selector,
         text: t.content,
         placement: t.placement || 'top',
+        theme: t.theme || 'dark',
       }));
     } catch (err) {
       error('Error fetching tooltip rules:', err);
@@ -606,9 +683,17 @@
 
   function parseContent(text) {
     if (!text) return { html: '', hasVideo: false, videoId: null };
-    let html = text.replace(/\n/g, '<br>')
+    let html = text
+      // Headers (must be before bold/italic to avoid conflicts)
+      .replace(/^### (.+)$/gm, '<h3 style="font-size: 15px; font-weight: 600; margin: 0 0 8px 0; color: inherit;">$1</h3>')
+      .replace(/^## (.+)$/gm, '<h2 style="font-size: 17px; font-weight: 600; margin: 0 0 8px 0; color: inherit;">$1</h2>')
+      .replace(/^# (.+)$/gm, '<h1 style="font-size: 19px; font-weight: 600; margin: 0 0 8px 0; color: inherit;">$1</h1>')
+      // Line breaks
+      .replace(/\n/g, '<br>')
+      // Bold
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/__(.+?)__/g, '<strong>$1</strong>')
+      // Italic
       .replace(/\*(.+?)\*/g, '<em>$1</em>')
       .replace(/_(.+?)_/g, '<em>$1</em>');
 
@@ -643,9 +728,11 @@
     return container;
   }
 
-  function buildTooltip(text, isMobile) {
+  function buildTooltip(text, isMobile, theme) {
+    theme = theme || 'dark';
     const tooltip = document.createElement('div');
     tooltip.className = 'modern-tooltip';
+    tooltip.setAttribute('data-theme', theme);
     if (isMobile) tooltip.setAttribute('data-mobile', 'true');
 
     const content = document.createElement('div');
@@ -686,7 +773,7 @@
   }
 
   function createTooltip(target, rule, isMobile, indicator) {
-    const tooltip = buildTooltip(rule.text, isMobile);
+    const tooltip = buildTooltip(rule.text, isMobile, rule.theme);
     document.body.appendChild(tooltip);
 
     const popperInstance = Popper.createPopper(target, tooltip, {
