@@ -156,14 +156,15 @@
         width: 10px;
         height: 10px;
         z-index: -1;
+        overflow: hidden;
         filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.65));
       }
 
       .tooltip-arrow::before {
         content: '';
         position: absolute;
-        width: 10px;
-        height: 10px;
+        width: 14px;
+        height: 14px;
         background: rgba(15, 23, 42, 0.97);
         transform: rotate(45deg);
         box-shadow:
@@ -171,10 +172,37 @@
           inset 0 0 0 0.5px rgba(248, 250, 252, 0.06);
       }
 
-      .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow { bottom: -5px; }
-      .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow { top: -5px; }
-      .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow { right: -5px; }
-      .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow { left: -5px; }
+      .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow {
+        bottom: -7px;
+      }
+      .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow::before {
+        top: 7px;
+        left: -2px;
+      }
+
+      .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow {
+        top: -7px;
+      }
+      .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow::before {
+        top: -11px;
+        left: -2px;
+      }
+
+      .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow {
+        right: -7px;
+      }
+      .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow::before {
+        left: 7px;
+        top: -2px;
+      }
+
+      .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow {
+        left: -7px;
+      }
+      .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow::before {
+        left: -11px;
+        top: -2px;
+      }
 
       .tooltip-close {
         position: absolute;
