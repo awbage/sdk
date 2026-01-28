@@ -55,7 +55,7 @@
       log('Styles already injected, skipping');
       return;
     }
-    
+
     log('Injecting tooltip styles...');
     const style = document.createElement('style');
     style.id = 'modern-tooltip-styles';
@@ -66,92 +66,174 @@
         display: none;
         pointer-events: auto;
         opacity: 0;
-        transition: opacity 0.2s ease;
+        transform: translateY(4px) scale(0.98);
+        transition:
+          opacity 0.18s ease-out,
+          transform 0.18s ease-out,
+          filter 0.18s ease-out;
+        filter: drop-shadow(0 18px 45px rgba(15, 23, 42, 0.22));
       }
 
       .modern-tooltip.tooltip-visible {
         opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: drop-shadow(0 22px 55px rgba(15, 23, 42, 0.26));
       }
 
       .tooltip-content {
-        background: rgba(255, 255, 255, 0.98);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border-radius: 12px;
-        padding: 12px 16px;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
-        color: #1e293b;
-        font-size: 14px;
-        line-height: 1.5;
-        max-width: 280px;
         position: relative;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        max-width: 320px;
+        padding: 14px 18px;
+        border-radius: 16px;
+        background: radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.12), transparent 40%),
+                    radial-gradient(circle at 100% 0%, rgba(129, 140, 248, 0.20), transparent 45%),
+                    radial-gradient(circle at 50% 120%, rgba(236, 72, 153, 0.16), transparent 50%),
+                    rgba(15, 23, 42, 0.95);
+        backdrop-filter: blur(26px);
+        -webkit-backdrop-filter: blur(26px);
+        box-shadow:
+          0 24px 60px rgba(15, 23, 42, 0.6),
+          0 0 0 1px rgba(148, 163, 184, 0.24),
+          inset 0 0 0 0.5px rgba(248, 250, 252, 0.03);
+        color: #e5e7eb;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+        font-size: 13px;
+        line-height: 1.55;
       }
 
       .tooltip-content::before {
         content: '';
         position: absolute;
-        background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
-        border-radius: 12px;
-        inset: 0;
-        z-index: -1;
+        inset: 1px;
+        border-radius: 15px;
+        background:
+          linear-gradient(135deg, rgba(148, 163, 184, 0.45), rgba(148, 163, 184, 0.08));
+        opacity: 0.6;
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+
+      .tooltip-content > div {
+        position: relative;
+        z-index: 1;
+      }
+
+      .tooltip-content strong {
+        color: #f9fafb;
+        font-weight: 600;
+      }
+
+      .tooltip-content em {
+        font-style: normal;
+        color: #a5b4fc;
+      }
+
+      .tooltip-content a {
+        position: relative;
+        color: #38bdf8;
+        text-decoration: none;
+        font-weight: 500;
+      }
+
+      .tooltip-content a::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: -2px;
+        width: 100%;
+        height: 1px;
+        border-radius: 999px;
+        background: linear-gradient(to right, #38bdf8, #a855f7, #f97316);
+        opacity: 0.6;
+      }
+
+      .tooltip-content a:hover::after {
+        opacity: 1;
       }
 
       .tooltip-arrow {
         position: absolute;
-        width: 8px;
-        height: 8px;
+        width: 10px;
+        height: 10px;
         z-index: -1;
+        filter: drop-shadow(0 8px 16px rgba(15, 23, 42, 0.65));
       }
 
       .tooltip-arrow::before {
         content: '';
         position: absolute;
-        width: 8px;
-        height: 8px;
-        background: rgba(255, 255, 255, 0.98);
+        width: 10px;
+        height: 10px;
+        background: rgba(15, 23, 42, 0.97);
         transform: rotate(45deg);
-        box-shadow: -2px -2px 4px rgba(0, 0, 0, 0.05);
+        box-shadow:
+          0 0 0 1px rgba(148, 163, 184, 0.35),
+          inset 0 0 0 0.5px rgba(248, 250, 252, 0.06);
       }
 
-      .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow { bottom: -4px; }
-      .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow { top: -4px; }
-      .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow { right: -4px; }
-      .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow { left: -4px; }
+      .modern-tooltip[data-popper-placement^="top"] .tooltip-arrow { bottom: -5px; }
+      .modern-tooltip[data-popper-placement^="bottom"] .tooltip-arrow { top: -5px; }
+      .modern-tooltip[data-popper-placement^="left"] .tooltip-arrow { right: -5px; }
+      .modern-tooltip[data-popper-placement^="right"] .tooltip-arrow { left: -5px; }
 
       .tooltip-close {
         position: absolute;
-        top: 6px;
-        right: 6px;
-        background: rgba(30, 41, 59, 0.08);
-        border: none;
-        border-radius: 50%;
-        width: 22px;
-        height: 22px;
-        font-size: 16px;
-        color: #64748b;
-        cursor: pointer;
+        top: 8px;
+        right: 8px;
+        width: 24px;
+        height: 24px;
         display: none;
         align-items: center;
         justify-content: center;
-        padding: 0;
+        border: none;
+        border-radius: 999px;
+        background: radial-gradient(circle at 0 0, rgba(248, 250, 252, 0.24), transparent 55%);
+        color: #cbd5f5;
+        font-size: 16px;
         line-height: 1;
-        transition: all 0.2s;
+        cursor: pointer;
+        padding: 0;
+        transition:
+          background 0.16s ease-out,
+          color 0.16s ease-out,
+          transform 0.12s ease-out;
+        z-index: 2;
       }
 
       .tooltip-close:hover {
-        background: rgba(30, 41, 59, 0.15);
-        color: #1e293b;
+        background: radial-gradient(circle at 0 0, rgba(248, 250, 252, 0.35), transparent 60%);
+        color: #f9fafb;
+        transform: translateY(-0.5px);
       }
 
       .tooltip-mobile-indicator {
-        animation: indicatorPulse 2s ease-in-out infinite;
+        animation: indicatorPulse 1.8s ease-in-out infinite;
         pointer-events: auto;
+        background: radial-gradient(circle at 30% 20%, #38bdf8, #2563eb);
+        box-shadow:
+          0 0 0 1px rgba(15, 23, 42, 0.45),
+          0 10px 25px rgba(59, 130, 246, 0.9);
       }
 
       @keyframes indicatorPulse {
-        0%, 100% { box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4); }
-        50% { box-shadow: 0 4px 16px rgba(59, 130, 246, 0.6); }
+        0% {
+          transform: scale(1);
+          box-shadow:
+            0 0 0 0 rgba(59, 130, 246, 0.8),
+            0 10px 25px rgba(59, 130, 246, 0.9);
+        }
+        60% {
+          transform: scale(1.06);
+          box-shadow:
+            0 0 0 12px rgba(59, 130, 246, 0),
+            0 14px 34px rgba(59, 130, 246, 1);
+        }
+        100% {
+          transform: scale(1);
+          box-shadow:
+            0 0 0 0 rgba(59, 130, 246, 0),
+            0 10px 25px rgba(59, 130, 246, 0.9);
+        }
       }
 
       @media (max-width: 768px) {
@@ -163,10 +245,14 @@
           z-index: 2147483647 !important;
         }
 
+        .modern-tooltip[data-mobile="true"].tooltip-visible {
+          transform: translate(-50%, -50%) scale(1) !important;
+        }
+
         .modern-tooltip[data-mobile="true"] .tooltip-content {
-          max-width: 85vw;
-          padding: 16px;
-          font-size: 15px;
+          max-width: 88vw;
+          padding: 18px 18px 14px;
+          font-size: 14px;
         }
 
         .modern-tooltip[data-mobile="true"] .tooltip-arrow { display: none; }
@@ -174,13 +260,19 @@
       }
 
       .tooltip-video-container {
-        margin-top: 10px;
-        border-radius: 8px;
+        position: relative;
+        z-index: 1;
+        margin-top: 12px;
+        border-radius: 12px;
         overflow: hidden;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        box-shadow:
+          0 20px 45px rgba(15, 23, 42, 0.85),
+          0 0 0 1px rgba(148, 163, 184, 0.28);
       }
 
-      .tooltip-content.has-video { max-width: 360px; }
+      .tooltip-content.has-video {
+        max-width: 380px;
+      }
     `;
     document.head.appendChild(style);
     log('Styles injected successfully');
