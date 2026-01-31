@@ -556,6 +556,31 @@
         background: #f9fafb;
         color: #111827;
       }
+      .tt-onboarding-step-skip {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #6b7280;
+        background: transparent;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        z-index: 2;
+      }
+      .tt-onboarding-step-skip:hover {
+        color: #111827;
+        background: rgba(0, 0, 0, 0.06);
+      }
+      .tt-onboarding-step[data-theme="dark"] .tt-onboarding-step-skip {
+        color: #9ca3af;
+      }
+      .tt-onboarding-step[data-theme="dark"] .tt-onboarding-step-skip:hover {
+        color: #f9fafb;
+        background: rgba(255, 255, 255, 0.1);
+      }
     `;
     document.head.appendChild(style);
     log('Styles injected successfully');
@@ -1096,6 +1121,7 @@
     tooltip.className = 'tt-onboarding-step';
     tooltip.style.cssText = 'position:absolute;z-index:2147483647;overflow:visible;';
     tooltip.innerHTML =
+      '<button type="button" class="tt-onboarding-step-skip" aria-label="Skip tour">Skip</button>' +
       '<div class="tt-onboarding-step-arrow"></div>' +
       '<div class="tt-onboarding-step-content">' +
         '<div class="tt-onboarding-step-title"></div>' +
@@ -1161,6 +1187,15 @@
         window.addEventListener('resize', activeFlowRefreshHandler);
         activeFlowListenersAttached = true;
       }
+    }
+
+    const skipBtn = tooltip.querySelector('.tt-onboarding-step-skip');
+    if (skipBtn) {
+      skipBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        stopOnboardingFlow();
+      });
     }
 
     prevBtn.addEventListener('click', (e) => {
