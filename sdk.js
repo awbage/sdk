@@ -426,6 +426,136 @@
         color: #ffffff;
         box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
       }
+
+      /* -------- Onboarding flow (user flow steps) -------- */
+      .tt-onboarding-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 2147483645;
+        pointer-events: auto;
+      }
+      .tt-onboarding-step {
+        position: absolute;
+        z-index: 2147483647;
+        width: 320px;
+        max-width: calc(100vw - 24px);
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.06);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        overflow: visible;
+        pointer-events: auto;
+      }
+      .tt-onboarding-step-arrow {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background: #ffffff;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
+        border-radius: 0;
+      }
+      .tt-onboarding-step[data-theme="dark"] .tt-onboarding-step-arrow {
+        background: #1f2937;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .tt-onboarding-step[data-theme="dark"] {
+        background: #1f2937;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .tt-onboarding-step-content {
+        padding: 16px 18px;
+        position: relative;
+        z-index: 0;
+        background: #ffffff;
+      }
+      .tt-onboarding-step[data-theme="dark"] .tt-onboarding-step-content {
+        background: #1f2937;
+      }
+      .tt-onboarding-step-sep {
+        height: 1px;
+        background: #e5e7f0;
+        position: relative;
+        z-index: 0;
+      }
+      .tt-onboarding-step[data-theme="dark"] .tt-onboarding-step-sep {
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .tt-onboarding-step-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 18px;
+        position: relative;
+        z-index: 0;
+        background: #ffffff;
+      }
+      .tt-onboarding-step[data-theme="dark"] .tt-onboarding-step-footer {
+        background: #1f2937;
+      }
+      .tt-onboarding-step-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #111827;
+        margin-bottom: 8px;
+        line-height: 1.3;
+      }
+      .tt-onboarding-step[data-theme="dark"] .tt-onboarding-step-title {
+        color: #f9fafb;
+      }
+      .tt-onboarding-step-message {
+        font-size: 14px;
+        line-height: 1.5;
+        color: #374151;
+      }
+      .tt-onboarding-step[data-theme="dark"] .tt-onboarding-step-message {
+        color: #e5e7eb;
+      }
+      .tt-onboarding-step-stepnum {
+        font-size: 13px;
+        color: #9ca3af;
+      }
+      .tt-onboarding-step-nav {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .tt-onboarding-step-prev {
+        font-size: 13px;
+        color: #6b7280;
+        cursor: pointer;
+        background: none;
+        border: none;
+        padding: 0;
+      }
+      .tt-onboarding-step-prev:hover {
+        color: #111827;
+      }
+      .tt-onboarding-step[data-theme="dark"] .tt-onboarding-step-prev {
+        color: #9ca3af;
+      }
+      .tt-onboarding-step[data-theme="dark"] .tt-onboarding-step-prev:hover {
+        color: #f9fafb;
+      }
+      .tt-onboarding-step-next {
+        padding: 8px 16px;
+        font-size: 13px;
+        font-weight: 600;
+        background: #111827;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .tt-onboarding-step-next:hover {
+        filter: brightness(0.95);
+      }
+      .tt-onboarding-step[data-theme="dark"] .tt-onboarding-step-next {
+        background: #f9fafb;
+        color: #111827;
+      }
     `;
     document.head.appendChild(style);
     log('Styles injected successfully');
@@ -477,6 +607,10 @@
       renderBanners(projectId, pageData.banners);
     }
 
+    // Store flows for API access
+    const flows = (pageData && Array.isArray(pageData.flows)) ? pageData.flows : [];
+    if (flows.length) log('Flows available:', flows.length);
+
     tooltipRules = (pageData && Array.isArray(pageData.tooltips))
       ? pageData.tooltips.map(t => ({
           id: t.id,
@@ -500,6 +634,20 @@
 
     // Setup MutationObserver to watch for dynamic content
     setupDynamicContentObserver();
+
+    // Expose API for onboarding flows
+    window.TooltipSDK = window.TooltipSDK || {};
+    window.TooltipSDK.startFlow = (flowIdOrFlow) => {
+      if (typeof flowIdOrFlow === 'string') {
+        const flow = flows.find(f => f.id === flowIdOrFlow);
+        if (flow) runOnboardingFlow(flow);
+        else error('Flow not found:', flowIdOrFlow);
+      } else if (flowIdOrFlow && flowIdOrFlow.steps) {
+        runOnboardingFlow(flowIdOrFlow);
+      }
+    };
+    window.TooltipSDK.stopFlow = stopOnboardingFlow;
+    window.TooltipSDK.flows = flows;
     
     log('Tooltip system fully initialized');
   }
@@ -664,6 +812,7 @@
       ...p,
       tooltips: Array.isArray(p?.tooltips) ? p.tooltips : [],
       banners: Array.isArray(p?.banners) ? p.banners : [],
+      flows: Array.isArray(p?.flows) ? p.flows : [],
     }));
   }
 
@@ -697,7 +846,7 @@
       
       if (!Array.isArray(data[0].config)) {
         error('Project config is not an array:', data[0].config);
-        return { tooltips: [], banners: [] };
+        return { tooltips: [], banners: [], flows: [] };
       }
 
       const pages = normalizePages(data[0].config);
@@ -715,20 +864,22 @@
       if (!matchingPage) {
         log('No matching page found for path:', currentPath);
         log('Available paths:', pages.map(p => p.path));
-        return { tooltips: [], banners: [] };
+        return { tooltips: [], banners: [], flows: [] };
       }
 
       log('Found matching page:', matchingPage.path);
       log('Tooltips on this page:', (matchingPage.tooltips || []).length);
       log('Banners on this page:', (matchingPage.banners || []).length);
+      log('Flows on this page:', (matchingPage.flows || []).length);
 
       return {
         tooltips: Array.isArray(matchingPage.tooltips) ? matchingPage.tooltips : [],
         banners: Array.isArray(matchingPage.banners) ? matchingPage.banners : [],
+        flows: Array.isArray(matchingPage.flows) ? matchingPage.flows : [],
       };
     } catch (err) {
       error('Error fetching page data:', err);
-      return { tooltips: [], banners: [] };
+      return { tooltips: [], banners: [], flows: [] };
     }
   }
 
@@ -786,6 +937,236 @@
       e.stopPropagation();
       close();
     });
+  }
+
+  let activeFlowOverlayEl = null;
+  let activeFlowTooltipEl = null;
+  let activeFlowListenersAttached = false;
+
+  function refreshFlowOverlayPosition(targetElement) {
+    if (!targetElement || !activeFlowOverlayEl || !activeFlowOverlayEl.parentNode) return;
+    const r = targetElement.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const bg = 'rgba(0,0,0,0.5)';
+    activeFlowOverlayEl.innerHTML = '';
+    activeFlowOverlayEl.style.background = 'none';
+    const strips = [
+      { t: 0, l: 0, w: vw, h: r.top },
+      { t: r.top, l: 0, w: r.left, h: r.height },
+      { t: r.top, l: r.right, w: vw - r.right, h: r.height },
+      { t: r.bottom, l: 0, w: vw, h: vh - r.bottom }
+    ];
+    strips.forEach(s => {
+      if (s.h <= 0 || s.w <= 0) return;
+      const div = document.createElement('div');
+      div.style.cssText = `position:fixed;left:${s.l}px;top:${s.t}px;width:${s.w}px;height:${s.h}px;background:${bg};`;
+      activeFlowOverlayEl.appendChild(div);
+    });
+  }
+
+  function stopOnboardingFlow() {
+    if (activeFlowListenersAttached) {
+      window.removeEventListener('scroll', activeFlowRefreshHandler, true);
+      window.removeEventListener('resize', activeFlowRefreshHandler);
+      activeFlowListenersAttached = false;
+    }
+    if (activeFlowOverlayEl && activeFlowOverlayEl.parentNode) {
+      activeFlowOverlayEl.parentNode.removeChild(activeFlowOverlayEl);
+    }
+    activeFlowOverlayEl = null;
+    if (activeFlowTooltipEl && activeFlowTooltipEl.parentNode) {
+      activeFlowTooltipEl.parentNode.removeChild(activeFlowTooltipEl);
+    }
+    activeFlowTooltipEl = null;
+    activeFlowRefreshHandler = null;
+  }
+
+  let activeFlowRefreshHandler = null;
+
+  function positionFlowTooltip(targetElement, tooltipEl, placement) {
+    if (!tooltipEl || !targetElement) return null;
+    const rect = targetElement.getBoundingClientRect();
+    const scrollX = window.scrollX || window.pageXOffset || 0;
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    tooltipEl.style.visibility = 'hidden';
+    tooltipEl.style.display = 'block';
+    const previewRect = tooltipEl.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const offset = 8;
+    const p = placement || 'top';
+    let top = 0, left = 0;
+    if (p === 'bottom') {
+      top = rect.bottom + offset + scrollY;
+      left = rect.left + scrollX + (rect.width - previewRect.width) / 2;
+    } else if (p === 'left') {
+      top = rect.top + scrollY + (rect.height - previewRect.height) / 2;
+      left = rect.left + scrollX - previewRect.width - offset;
+    } else if (p === 'right') {
+      top = rect.top + scrollY + (rect.height - previewRect.height) / 2;
+      left = rect.right + scrollX + offset;
+    } else {
+      top = rect.top + scrollY - previewRect.height - offset;
+      left = rect.left + scrollX + (rect.width - previewRect.width) / 2;
+    }
+    const pad = 4;
+    if (left < scrollX + pad) left = scrollX + pad;
+    if (left + previewRect.width > scrollX + vw - pad) left = scrollX + vw - pad - previewRect.width;
+    if (top < scrollY + pad) top = rect.bottom + offset + scrollY;
+    if (top + previewRect.height > scrollY + vh - pad) top = scrollY + vh - pad - previewRect.height;
+    tooltipEl.style.left = left + 'px';
+    tooltipEl.style.top = top + 'px';
+    tooltipEl.style.visibility = 'visible';
+
+    const previewBottom = top + previewRect.height;
+    const previewTop = top;
+    const previewLeft = left;
+    const previewRight = left + previewRect.width;
+    const elTop = rect.top + scrollY;
+    const elBottom = rect.bottom + scrollY;
+    const elLeft = rect.left + scrollX;
+    const elRight = rect.right + scrollX;
+    let actualP = p;
+    if (previewBottom <= elTop) actualP = 'top';
+    else if (previewTop >= elBottom) actualP = 'bottom';
+    else if (previewRight <= elLeft) actualP = 'left';
+    else if (previewLeft >= elRight) actualP = 'right';
+
+    const arrowEl = tooltipEl.querySelector('.tt-onboarding-step-arrow');
+    if (arrowEl) {
+      const halfSize = 5;
+      arrowEl.style.zIndex = '-1';
+      arrowEl.style.transform = 'rotate(45deg)';
+      arrowEl.style.top = '';
+      arrowEl.style.bottom = '';
+      arrowEl.style.left = '';
+      arrowEl.style.right = '';
+      if (actualP === 'bottom') {
+        arrowEl.style.top = -halfSize + 'px';
+        arrowEl.style.left = '50%';
+        arrowEl.style.transform = 'translateX(-50%) rotate(45deg)';
+      } else if (actualP === 'left') {
+        arrowEl.style.right = -halfSize + 'px';
+        arrowEl.style.top = '50%';
+        arrowEl.style.transform = 'translateY(-50%) rotate(45deg)';
+      } else if (actualP === 'right') {
+        arrowEl.style.left = -halfSize + 'px';
+        arrowEl.style.top = '50%';
+        arrowEl.style.transform = 'translateY(-50%) rotate(45deg)';
+      } else {
+        arrowEl.style.bottom = -halfSize + 'px';
+        arrowEl.style.left = '50%';
+        arrowEl.style.transform = 'translateX(-50%) rotate(45deg)';
+      }
+    }
+    return actualP;
+  }
+
+  function runOnboardingFlow(flow) {
+    if (!flow || !Array.isArray(flow.steps) || flow.steps.length === 0) {
+      log('Invalid or empty flow');
+      return;
+    }
+    stopOnboardingFlow();
+
+    const steps = [...flow.steps].sort((a, b) => (a.order || 0) - (b.order || 0));
+    let currentStepIndex = 0;
+
+    const overlay = document.createElement('div');
+    overlay.className = 'tt-onboarding-overlay';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483645;pointer-events:auto;';
+    document.body.appendChild(overlay);
+    activeFlowOverlayEl = overlay;
+
+    const tooltip = document.createElement('div');
+    tooltip.className = 'tt-onboarding-step';
+    tooltip.style.cssText = 'position:absolute;z-index:2147483647;overflow:visible;';
+    tooltip.innerHTML =
+      '<div class="tt-onboarding-step-arrow"></div>' +
+      '<div class="tt-onboarding-step-content">' +
+        '<div class="tt-onboarding-step-title"></div>' +
+        '<div class="tt-onboarding-step-message"></div>' +
+      '</div>' +
+      '<div class="tt-onboarding-step-sep"></div>' +
+      '<div class="tt-onboarding-step-footer">' +
+        '<span class="tt-onboarding-step-stepnum"></span>' +
+        '<div class="tt-onboarding-step-nav">' +
+          '<button type="button" class="tt-onboarding-step-prev">Previous</button>' +
+          '<button type="button" class="tt-onboarding-step-next">Next</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(tooltip);
+    activeFlowTooltipEl = tooltip;
+
+    const titleEl = tooltip.querySelector('.tt-onboarding-step-title');
+    const messageEl = tooltip.querySelector('.tt-onboarding-step-message');
+    const stepnumEl = tooltip.querySelector('.tt-onboarding-step-stepnum');
+    const prevBtn = tooltip.querySelector('.tt-onboarding-step-prev');
+    const nextBtn = tooltip.querySelector('.tt-onboarding-step-next');
+
+    function goToStep(index) {
+      const step = steps[index];
+      if (!step) return;
+      const target = smartFindElement(step.selector);
+      if (!target || !target.parentNode) {
+        log('Step target not found:', step.selector);
+        if (index < steps.length - 1) goToStep(index + 1);
+        else stopOnboardingFlow();
+        return;
+      }
+      currentStepIndex = index;
+      const theme = (step.theme === 'light' ? 'light' : 'dark');
+      const title = (step.title || '').trim() || 'Step';
+      const message = (step.message || '').trim() || '';
+      tooltip.setAttribute('data-theme', theme);
+      titleEl.textContent = title;
+      messageEl.textContent = message;
+      stepnumEl.textContent = (index + 1) + '/' + steps.length;
+
+      prevBtn.style.display = index <= 0 ? 'none' : '';
+      if (index >= steps.length - 1) {
+        nextBtn.textContent = 'Finish';
+      } else {
+        nextBtn.textContent = 'Next';
+      }
+
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      refreshFlowOverlayPosition(target);
+      positionFlowTooltip(target, tooltip, step.placement || 'top');
+
+      if (!activeFlowListenersAttached) {
+        activeFlowRefreshHandler = () => {
+          const s = steps[currentStepIndex];
+          if (s) {
+            const t = smartFindElement(s.selector);
+            if (t) refreshFlowOverlayPosition(t);
+            if (t) positionFlowTooltip(t, tooltip, s.placement || 'top');
+          }
+        };
+        window.addEventListener('scroll', activeFlowRefreshHandler, true);
+        window.addEventListener('resize', activeFlowRefreshHandler);
+        activeFlowListenersAttached = true;
+      }
+    }
+
+    prevBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (currentStepIndex > 0) goToStep(currentStepIndex - 1);
+    });
+
+    nextBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (currentStepIndex >= steps.length - 1) {
+        stopOnboardingFlow();
+      } else {
+        goToStep(currentStepIndex + 1);
+      }
+    });
+
+    goToStep(0);
   }
 
   function findTargets(rules) {
