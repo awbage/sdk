@@ -10,6 +10,7 @@
   let tooltipRules = [];
   let isMobile = false;
   let attachedElements = new WeakSet(); // Track which elements already have tooltips
+  const flowTriggersAttached = new Set(); // Flow IDs that already have click/visible trigger attached
 
   log('SDK loaded, initializing...');
 
@@ -649,6 +650,9 @@
       }, PAGELOAD_DELAY_MS);
     }
 
+    // Setup click and visible triggers for flows
+    attachFlowTriggers(flows);
+
     tooltipRules = (pageData && Array.isArray(pageData.tooltips))
       ? pageData.tooltips.map(t => ({
           id: t.id,
@@ -740,6 +744,9 @@
         clearTimeout(observer.debounceTimer);
         observer.debounceTimer = setTimeout(() => {
           attachTooltips();
+          if (window.TooltipSDK && Array.isArray(window.TooltipSDK.flows)) {
+            attachFlowTriggers(window.TooltipSDK.flows);
+          }
         }, 300);
       }
     });
@@ -1215,6 +1222,41 @@
     });
 
     goToStep(0);
+  }
+
+  function attachFlowTriggers(flows) {
+    if (!flows || !Array.isArray(flows)) return;
+    flows.forEach((flow) => {
+      const t = flow.trigger;
+      if (!t || !t.selector || (t.type !== 'click' && t.type !== 'visible')) return;
+      if (flowTriggersAttached.has(flow.id)) return;
+
+      const el = smartFindElement(t.selector);
+      if (!el || !el.parentNode) return;
+
+      flowTriggersAttached.add(flow.id);
+
+      if (t.type === 'click') {
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          runOnboardingFlow(flow);
+        }, { once: true });
+        log('Flow trigger (click) attached:', flow.id, t.selector);
+      } else if (t.type === 'visible') {
+        const observer = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            observer.disconnect();
+            runOnboardingFlow(flow);
+            log('Flow trigger (visible) fired:', flow.id, t.selector);
+            break;
+          }
+        }, { root: null, rootMargin: '0px', threshold: 0.2 });
+        observer.observe(el);
+        log('Flow trigger (visible) attached:', flow.id, t.selector);
+      }
+    });
   }
 
   function findTargets(rules) {
