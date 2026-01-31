@@ -11,6 +11,34 @@
   let isMobile = false;
   let attachedElements = new WeakSet(); // Track which elements already have tooltips
   const flowTriggersAttached = new Set(); // Flow IDs that already have click/visible trigger attached
+  let currentProjectId = null;
+
+  const COMPLETED_FLOWS_KEY = 'tt_flows_completed';
+
+  function getCompletedFlowIds(projectId) {
+    try {
+      const raw = localStorage.getItem(COMPLETED_FLOWS_KEY);
+      const all = raw ? JSON.parse(raw) : {};
+      return new Set(Array.isArray(all[projectId]) ? all[projectId] : []);
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function markFlowCompleted(projectId, flowId) {
+    if (!projectId || !flowId) return;
+    try {
+      const raw = localStorage.getItem(COMPLETED_FLOWS_KEY);
+      const all = raw ? JSON.parse(raw) : {};
+      if (!Array.isArray(all[projectId])) all[projectId] = [];
+      if (!all[projectId].includes(flowId)) {
+        all[projectId].push(flowId);
+        localStorage.setItem(COMPLETED_FLOWS_KEY, JSON.stringify(all));
+      }
+    } catch (e) {
+      error('Failed to save completed flow:', e);
+    }
+  }
 
   log('SDK loaded, initializing...');
 
@@ -623,6 +651,7 @@
       error('No project ID found');
       return;
     }
+    currentProjectId = projectId;
     log('Project ID:', projectId);
 
     const pageData = await fetchPageData(projectId);
@@ -639,8 +668,10 @@
 
     // Auto-start flows with "on page load" trigger (after small delay)
     const PAGELOAD_DELAY_MS = 800;
+    const completedIds = getCompletedFlowIds(projectId);
     const pageloadFlows = flows.filter(f => {
       const t = f.trigger;
+      if (completedIds.has(f.id)) return false;
       return !t || (t.type === 'pageload');
     });
     if (pageloadFlows.length > 0) {
@@ -1113,6 +1144,10 @@
       log('Invalid or empty flow');
       return;
     }
+    if (currentProjectId && flow.id && getCompletedFlowIds(currentProjectId).has(flow.id)) {
+      log('Flow already completed/skipped by user:', flow.id);
+      return;
+    }
     stopOnboardingFlow();
 
     const steps = [...flow.steps].sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -1201,6 +1236,7 @@
       skipBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (flow.id && currentProjectId) markFlowCompleted(currentProjectId, flow.id);
         stopOnboardingFlow();
       });
     }
@@ -1215,6 +1251,7 @@
       e.preventDefault();
       e.stopPropagation();
       if (currentStepIndex >= steps.length - 1) {
+        if (flow.id && currentProjectId) markFlowCompleted(currentProjectId, flow.id);
         stopOnboardingFlow();
       } else {
         goToStep(currentStepIndex + 1);
