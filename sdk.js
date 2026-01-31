@@ -611,6 +611,19 @@
     const flows = (pageData && Array.isArray(pageData.flows)) ? pageData.flows : [];
     if (flows.length) log('Flows available:', flows.length);
 
+    // Auto-start flows with "on page load" trigger (after small delay)
+    const PAGELOAD_DELAY_MS = 800;
+    const pageloadFlows = flows.filter(f => {
+      const t = f.trigger;
+      return !t || (t.type === 'pageload');
+    });
+    if (pageloadFlows.length > 0) {
+      const flowToStart = pageloadFlows[0];
+      setTimeout(() => {
+        runOnboardingFlow(flowToStart);
+      }, PAGELOAD_DELAY_MS);
+    }
+
     tooltipRules = (pageData && Array.isArray(pageData.tooltips))
       ? pageData.tooltips.map(t => ({
           id: t.id,
