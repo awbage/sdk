@@ -2,15 +2,10 @@
   const SUPABASE_URL = 'https://okvtotrptpeyayououex.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9rdnRvdHJwdHBleWF5b3VvdWV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU3OTcwMzEsImV4cCI6MjA4MTM3MzAzMX0.xCXIlbxOIU2AGsJQF755hbWVOtQNdiDWhhKNwyJs4b4';
 
-  // DEBUG MODE - set to false in production
-  const DEBUG = true;
-  const log = (...args) => DEBUG && console.log('[Tooltip SDK]', ...args);
-  const error = (...args) => console.error('[Tooltip SDK ERROR]', ...args);
-
   let tooltipRules = [];
   let isMobile = false;
-  let attachedElements = new WeakSet(); // Track which elements already have tooltips
-  const flowTriggersAttached = new Set(); // Flow IDs that already have click/visible trigger attached
+  let attachedElements = new WeakSet();
+  const flowTriggersAttached = new Set();
   let currentProjectId = null;
 
   const COMPLETED_FLOWS_KEY = 'tt_flows_completed';
@@ -35,57 +30,39 @@
         all[projectId].push(flowId);
         localStorage.setItem(COMPLETED_FLOWS_KEY, JSON.stringify(all));
       }
-    } catch (e) {
-      error('Failed to save completed flow:', e);
-    }
+    } catch (e) {}
   }
 
-  log('SDK loaded, initializing...');
-
-  // Wait for complete DOM load
   if (document.readyState === 'loading') {
-    log('Document still loading, waiting for DOMContentLoaded...');
     document.addEventListener('DOMContentLoaded', () => {
-      log('DOMContentLoaded fired');
       waitForCompleteLoad();
     });
   } else {
-    log('Document already loaded');
     waitForCompleteLoad();
   }
 
   function waitForCompleteLoad() {
-    // Wait a bit more for dynamic content (especially React/Vue apps)
-    log('Waiting for dynamic content to load...');
-    
     if (document.readyState === 'complete') {
-      log('Document already complete, starting with delay');
-      setTimeout(bootstrap, 500); // Small delay for SPAs
+      setTimeout(bootstrap, 500);
     } else {
-      log('Waiting for window.onload...');
       window.addEventListener('load', () => {
-        log('window.onload fired, starting with delay');
-        setTimeout(bootstrap, 500); // Small delay after load
+        setTimeout(bootstrap, 500);
       });
     }
   }
 
   function bootstrap() {
-    log('Bootstrap started');
     injectStyles();
     loadPopper().then(() => {
-      log('Popper.js loaded, starting init...');
       init();
     });
   }
 
   function injectStyles() {
     if (document.getElementById('modern-tooltip-styles')) {
-      log('Styles already injected, skipping');
       return;
     }
 
-    log('Injecting tooltip styles...');
     const style = document.createElement('style');
     style.id = 'modern-tooltip-styles';
     style.textContent = `
@@ -612,61 +589,41 @@
       }
     `;
     document.head.appendChild(style);
-    log('Styles injected successfully');
   }
 
   function loadPopper() {
     return new Promise((resolve) => {
       if (window.Popper) {
-        log('Popper.js already loaded');
         return resolve();
       }
-      log('Loading Popper.js from CDN...');
       const script = document.createElement('script');
       script.src = 'https://unpkg.com/@popperjs/core@2/dist/umd/popper.min.js';
       script.async = true;
-      script.onload = () => {
-        log('Popper.js loaded successfully');
-        resolve();
-      };
-      script.onerror = () => {
-        error('Failed to load Popper.js');
-        resolve();
-      };
+      script.onload = () => resolve();
+      script.onerror = () => resolve();
       document.head.appendChild(script);
     });
   }
 
   function isMobileDevice() {
-    const mobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
-    log('Device type:', mobile ? 'Mobile' : 'Desktop');
-    return mobile;
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 768;
   }
 
   async function init() {
-    log('Init started');
-    
     const projectId = getProjectIdFromScriptTag();
     if (!projectId) {
-      error('No project ID found');
       return;
     }
     currentProjectId = projectId;
-    log('Project ID:', projectId);
 
     const pageData = await fetchPageData(projectId);
-    log('Fetched page data:', pageData);
 
-    // Render banners even if there are no tooltips
     if (pageData && Array.isArray(pageData.banners) && pageData.banners.length) {
       renderBanners(projectId, pageData.banners);
     }
 
-    // Store flows for API access
     const flows = (pageData && Array.isArray(pageData.flows)) ? pageData.flows : [];
-    if (flows.length) log('Flows available:', flows.length);
 
-    // Auto-start flows with "on page load" trigger (after small delay)
     const PAGELOAD_DELAY_MS = 800;
     const completedIds = getCompletedFlowIds(projectId);
     const pageloadFlows = flows.filter(f => {
@@ -681,7 +638,6 @@
       }, PAGELOAD_DELAY_MS);
     }
 
-    // Setup click and visible triggers for flows
     attachFlowTriggers(flows);
 
     tooltipRules = (pageData && Array.isArray(pageData.tooltips))
@@ -694,75 +650,53 @@
         }))
       : [];
 
-    log('Fetched tooltip rules:', tooltipRules);
-
     isMobile = isMobileDevice();
 
-    // Initial attachment
     if (tooltipRules && tooltipRules.length) {
       attachTooltips();
-    } else {
-      log('No tooltip rules found for this page');
     }
 
-    // Setup MutationObserver to watch for dynamic content
     setupDynamicContentObserver();
 
-    // Expose API for onboarding flows
     window.TooltipSDK = window.TooltipSDK || {};
     window.TooltipSDK.startFlow = (flowIdOrFlow) => {
       if (typeof flowIdOrFlow === 'string') {
         const flow = flows.find(f => f.id === flowIdOrFlow);
         if (flow) runOnboardingFlow(flow);
-        else error('Flow not found:', flowIdOrFlow);
       } else if (flowIdOrFlow && flowIdOrFlow.steps) {
         runOnboardingFlow(flowIdOrFlow);
       }
     };
     window.TooltipSDK.stopFlow = stopOnboardingFlow;
     window.TooltipSDK.flows = flows;
-    
-    log('Tooltip system fully initialized');
   }
 
   function attachTooltips() {
     const targets = findTargets(tooltipRules);
-    log('Found targets:', targets.length);
-    
+
     if (targets.length === 0) {
-      log('No elements found matching the selectors (yet)');
       return;
     }
 
-    targets.forEach(({ element, rule }, index) => {
-      // Skip if already has tooltip
+    targets.forEach(({ element, rule }) => {
       if (attachedElements.has(element)) {
-        log('Element already has tooltip, skipping:', rule.selector);
         return;
       }
 
-      log(`Attaching tooltip ${index + 1}/${targets.length} to:`, rule.selector);
       let indicator = null;
       if (isMobile) {
         indicator = addMobileIndicator(element, rule);
-        log('Mobile indicator added');
       }
       createTooltip(element, rule, isMobile, indicator);
       attachedElements.add(element);
-      log('Tooltip attached');
     });
-
-    log(`Tooltips attached: ${targets.length}`);
   }
 
   function setupDynamicContentObserver() {
-    log('Setting up MutationObserver for dynamic content...');
-
     const observer = new MutationObserver((mutations) => {
       let shouldReattach = false;
 
       for (const mutation of mutations) {
-        // Check if new nodes were added
         if (mutation.addedNodes.length > 0) {
           shouldReattach = true;
           break;
@@ -770,8 +704,6 @@
       }
 
       if (shouldReattach) {
-        log('DOM changed, checking for new elements...');
-        // Debounce: wait a bit before reattaching to avoid too many calls
         clearTimeout(observer.debounceTimer);
         observer.debounceTimer = setTimeout(() => {
           attachTooltips();
@@ -782,13 +714,10 @@
       }
     });
 
-    // Observe the entire document for changes
     observer.observe(document.body, {
       childList: true,
       subtree: true
     });
-
-    log('MutationObserver active - will detect dynamically added elements');
   }
 
   function addMobileIndicator(element, rule) {
@@ -839,16 +768,13 @@
 
   function getProjectIdFromScriptTag() {
     if (window.TOOLTIP_PROJECT_ID) {
-      log('Project ID from window.TOOLTIP_PROJECT_ID');
       return window.TOOLTIP_PROJECT_ID;
     }
 
     const scripts = document.querySelectorAll('script[src*="sdk.js"]');
-    log('Found SDK script tags:', scripts.length);
-    
+
     for (const script of scripts) {
       if (script.dataset.projectId) {
-        log('Project ID from data-project-id attribute');
         return script.dataset.projectId;
       }
       if (script.src) {
@@ -856,7 +782,6 @@
           const url = new URL(script.src);
           const id = url.searchParams.get('id') || url.searchParams.get('project_id');
           if (id) {
-            log('Project ID from URL parameter:', id);
             return id;
           }
         } catch {}
@@ -865,7 +790,6 @@
 
     const currentScript = document.currentScript;
     if (currentScript?.dataset.projectId) {
-      log('Project ID from currentScript data-project-id');
       return currentScript.dataset.projectId;
     }
     if (currentScript?.src) {
@@ -873,7 +797,6 @@
         const url = new URL(currentScript.src);
         const id = url.searchParams.get('id') || url.searchParams.get('project_id');
         if (id) {
-          log('Project ID from currentScript URL');
           return id;
         }
       } catch {}
@@ -893,60 +816,41 @@
   }
 
   async function fetchPageData(projectId) {
-    log('Fetching page data for project:', projectId);
-    log('Current pathname:', window.location.pathname);
-    
     try {
       const url = `${SUPABASE_URL}/rest/v1/projects?select=config&id=eq.${projectId}`;
-      log('Fetching from:', url);
-      
-      const response = await fetch(url, { 
-        headers: { 
-          apikey: SUPABASE_ANON_KEY, 
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}` 
-        } 
+
+      const response = await fetch(url, {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+        }
       });
 
       if (!response.ok) {
-        error('Fetch failed with status:', response.status);
         return [];
       }
-      
+
       const data = await response.json();
-      log('API response:', data);
-      
+
       if (!data.length) {
-        error('No project found with this ID');
         return [];
       }
-      
+
       if (!Array.isArray(data[0].config)) {
-        error('Project config is not an array:', data[0].config);
         return { tooltips: [], banners: [], flows: [] };
       }
 
       const pages = normalizePages(data[0].config);
-      log('Total pages configured:', pages.length);
-      log('Pages:', pages);
-      
       const currentPath = window.location.pathname;
 
       const matchingPage = pages.find(page => {
-        log('Checking page:', page.path, 'against current:', currentPath);
         return page.path &&
           (currentPath === page.path || currentPath.startsWith(page.path + '/'));
       });
-      
+
       if (!matchingPage) {
-        log('No matching page found for path:', currentPath);
-        log('Available paths:', pages.map(p => p.path));
         return { tooltips: [], banners: [], flows: [] };
       }
-
-      log('Found matching page:', matchingPage.path);
-      log('Tooltips on this page:', (matchingPage.tooltips || []).length);
-      log('Banners on this page:', (matchingPage.banners || []).length);
-      log('Flows on this page:', (matchingPage.flows || []).length);
 
       return {
         tooltips: Array.isArray(matchingPage.tooltips) ? matchingPage.tooltips : [],
@@ -954,24 +858,20 @@
         flows: Array.isArray(matchingPage.flows) ? matchingPage.flows : [],
       };
     } catch (err) {
-      error('Error fetching page data:', err);
       return { tooltips: [], banners: [], flows: [] };
     }
   }
 
   function renderBanners(projectId, banners) {
-    // For now: show the first banner for the page
     const banner = banners[0];
     if (!banner) return;
 
     const id = banner.id || 'banner';
     const dismissedKey = `tt_banner_dismissed_${projectId}_${id}`;
     if (sessionStorage.getItem(dismissedKey) === '1') {
-      log('Banner dismissed in this session, skipping:', id);
       return;
     }
 
-    // Remove any existing banner before showing a new one
     const existing = document.querySelector('.tt-banner');
     if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
 
@@ -1141,11 +1041,9 @@
 
   function runOnboardingFlow(flow) {
     if (!flow || !Array.isArray(flow.steps) || flow.steps.length === 0) {
-      log('Invalid or empty flow');
       return;
     }
     if (currentProjectId && flow.id && getCompletedFlowIds(currentProjectId).has(flow.id)) {
-      log('Flow already completed/skipped by user:', flow.id);
       return;
     }
     stopOnboardingFlow();
@@ -1191,7 +1089,6 @@
       if (!step) return;
       const target = smartFindElement(step.selector);
       if (!target || !target.parentNode) {
-        log('Step target not found:', step.selector);
         if (index < steps.length - 1) goToStep(index + 1);
         else stopOnboardingFlow();
         return;
@@ -1279,33 +1176,23 @@
           e.stopPropagation();
           runOnboardingFlow(flow);
         }, { once: true });
-        log('Flow trigger (click) attached:', flow.id, t.selector);
       } else if (t.type === 'visible') {
         const observer = new IntersectionObserver((entries) => {
           for (const entry of entries) {
             if (!entry.isIntersecting) continue;
             observer.disconnect();
             runOnboardingFlow(flow);
-            log('Flow trigger (visible) fired:', flow.id, t.selector);
             break;
           }
         }, { root: null, rootMargin: '0px', threshold: 0.2 });
         observer.observe(el);
-        log('Flow trigger (visible) attached:', flow.id, t.selector);
       }
     });
   }
 
   function findTargets(rules) {
-    return rules.map((rule, index) => {
+    return rules.map((rule) => {
       const element = smartFindElement(rule.selector);
-      
-      if (!element) {
-        log(`Element not found (yet) for selector: "${rule.selector}"`);
-      } else {
-        log('✓ Found element for:', rule.selector);
-      }
-      
       return element ? { element, rule } : null;
     }).filter(Boolean);
   }
@@ -1313,20 +1200,17 @@
   function smartFindElement(selector) {
     if (!selector) return null;
 
-    // Try as class list (space-separated classes)
     if (!/[.#\[\]\s>+~:]/.test(selector) && selector.includes(' ')) {
       const css = '.' + selector.trim().split(/\s+/).join('.');
       const el = document.querySelector(css);
       if (el) return el;
     }
 
-    // Try as CSS selector
-    try { 
-      const el = document.querySelector(selector); 
+    try {
+      const el = document.querySelector(selector);
       if (el) return el;
     } catch {}
 
-    // Try exact text match
     const exactTextElements = Array.from(document.querySelectorAll('*')).filter(
       el => el.offsetParent !== null && el.textContent.trim() === selector.trim()
     );
@@ -1334,7 +1218,6 @@
       return exactTextElements.sort((a, b) => a.offsetWidth * a.offsetHeight < b.offsetWidth * b.offsetHeight ? -1 : 1)[0];
     }
 
-    // Try partial text match
     const partialTextElements = Array.from(document.querySelectorAll('*')).filter(
       el => el.offsetParent !== null && el.textContent.includes(selector)
     );
@@ -1348,24 +1231,20 @@
   function parseContent(text) {
     if (!text) return { html: '', hasVideo: false, videoId: null };
     let html = text
-      // Headers (must be before bold/italic to avoid conflicts)
       .replace(/^### (.+)$/gm, '<h3 style="font-size: 15px; font-weight: 600; margin: 0 0 8px 0; color: inherit;">$1</h3>')
       .replace(/^## (.+)$/gm, '<h2 style="font-size: 17px; font-weight: 600; margin: 0 0 8px 0; color: inherit;">$1</h2>')
       .replace(/^# (.+)$/gm, '<h1 style="font-size: 19px; font-weight: 600; margin: 0 0 8px 0; color: inherit;">$1</h1>')
-      // Line breaks
       .replace(/\n/g, '<br>')
-      // Bold
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/__(.+?)__/g, '<strong>$1</strong>')
-      // Italic
       .replace(/\*(.+?)\*/g, '<em>$1</em>')
       .replace(/_(.+?)_/g, '<em>$1</em>');
 
     const youtubeMatch = html.match(/(https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11}))/);
     let videoId = null, hasVideo = false;
-    if (youtubeMatch) { 
-      videoId = youtubeMatch[2]; 
-      hasVideo = true; 
+    if (youtubeMatch) {
+      videoId = youtubeMatch[2];
+      hasVideo = true;
       html = html.replace(youtubeMatch[0], '');
     }
 
